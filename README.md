@@ -1,14 +1,14 @@
 <div align="center">
-  <!-- Логотип Magisk (официальный, с прозрачным фоном) -->
-  <img src="https://raw.githubusercontent.com/topjohnwu/Magisk/master/docs/images/logo.png" width="100" alt="Magisk Logo" />
-  &nbsp;&nbsp;&nbsp;
-  <!-- Логотип Android (прозрачный SVG) -->
-  <img src="https://logotyp.us/file/android.svg" width="100" alt="Android Logo" />
+  <!-- Логотип Magisk (высота 100px) -->
+  <img src="https://raw.githubusercontent.com/topjohnwu/Magisk/master/docs/images/logo.png" height="100" alt="Magisk Logo" />
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <!-- Пробелы для отступа -->
+  <!-- Логотип Android (высота 100px) -->
+  <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/android/android-original.svg" height="100" alt="Android Logo" />
   
   <h1>OptiX Omni</h1>
-  ...
   <p><b>Мощный модуль оптимизации и тонкой настройки Android с современным WebUI.</b></p>
-
+  ...
+  
   <!-- Бейджи в стиле топовых модулей -->
   <a href="https://github.com/Froldikk/Optix_Omni/releases/latest">
     <img src="https://img.shields.io/github/v/release/Froldikk/Optix_Omni?style=for-the-badge&color=blue&logo=github" alt="Latest Release">

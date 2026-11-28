@@ -7,8 +7,7 @@
   
   <h1>OptiX Omni</h1>
   <p><b>Мощный модуль оптимизации и тонкой настройки Android с современным WebUI.</b></p>
-  ...
-  
+ 
   <!-- Бейджи в стиле топовых модулей -->
   <a href="https://github.com/Froldikk/Optix_Omni/releases/latest">
     <img src="https://img.shields.io/github/v/release/Froldikk/Optix_Omni?style=for-the-badge&color=blue&logo=github" alt="Latest Release">

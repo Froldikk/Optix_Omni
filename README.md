@@ -1,9 +1,12 @@
 <div align="center">
-  <img src="assets/Magisk_Logo.png" width="100" alt="Magisk Logo" />
+  <!-- Логотип Magisk (официальный, с прозрачным фоном) -->
+  <img src="https://raw.githubusercontent.com/topjohnwu/Magisk/master/docs/images/logo.png" width="100" alt="Magisk Logo" />
   &nbsp;&nbsp;&nbsp;
-  <img src="assets/android.svg" width="100" alt="Android Logo" />
+  <!-- Логотип Android (прозрачный SVG) -->
+  <img src="https://logotyp.us/file/android.svg" width="100" alt="Android Logo" />
   
   <h1>OptiX Omni</h1>
+  ...
   <p><b>Мощный модуль оптимизации и тонкой настройки Android с современным WebUI.</b></p>
 
   <!-- Бейджи в стиле топовых модулей -->

@@ -1,2 +1,10 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+.gitattributes text eol=lf
+*.sh text eol=lf
+*.cgi text eol=lf
+*.html text eol=lf
+optix text eol=lf
+*.prop text eol=lf
+update-binary text eol=lf
+updater-script text eol=lf

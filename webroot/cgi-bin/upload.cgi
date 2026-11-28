@@ -1,6 +1,18 @@
 #!/system/bin/sh
-MODDIR="/data/adb/modules/infinix_optix"
-[ ! -d "$MODDIR" ] && MODDIR="${0%/*}/../.."
+MODDIR=""
+case "$0" in
+    */*) _cand=$(cd "${0%/*}/../.." 2>/dev/null && pwd); [ -d "$_cand/scripts" ] && MODDIR="$_cand" ;;
+esac
+if [ -z "$MODDIR" ]; then
+    for _d in /data/adb/modules/Optix_Omni /data/adb/modules/infinix_optix /data/adb/modules/*; do
+        [ -d "$_d/scripts" ] && [ ! -f "$_d/disable" ] && { MODDIR="$_d"; break; }
+    done
+fi
+if [ -z "$MODDIR" ]; then
+    for _d in /data/adb/modules/Optix_Omni /data/adb/modules/infinix_optix /data/adb/modules/*; do
+        [ -d "$_d/scripts" ] && { MODDIR="$_d"; break; }
+    done
+fi
 . "$MODDIR/scripts/detect_device.sh"
 
 printf "Content-Type: application/json; charset=utf-8\r\n"

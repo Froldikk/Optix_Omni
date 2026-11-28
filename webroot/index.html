@@ -6,7 +6,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>OptiX v4.0 Omni</title>
+    <title>OptiX v4.1 Omni</title>
     <style>
         :root {
             --bg: #0b0e14;
@@ -141,7 +141,7 @@
 <body>
 
     <div class="header">
-        <h1>OptiX v4.0 • Omni</h1>
+        <h1>OptiX v4.1 • Omni</h1>
         <div class="sub" id="dev-sub">Автоопределение устройства...</div>
         <div class="badges">
             <div class="badge ok" id="b-mode"><span class="dot"></span>Режим: --</div>
@@ -717,7 +717,7 @@
                 window[cb] = (errno, stdout, stderr) => {
                     delete window[cb];
                     if (errno === 0) resolve(stdout);
-                    else reject(stderr || 'exec failed');
+                    else reject(new Error(stderr || 'exec failed'));
                 };
                 try {
                     ksu.exec(cmd, '{}', cb);
@@ -728,14 +728,35 @@
             });
         }
 
+        let _ksuModDir = null;
+        async function getKsuModDir() {
+            if (_ksuModDir) return _ksuModDir;
+            const probe = (onlyActive) => 'for d in /data/adb/modules/Optix_Omni /data/adb/modules/infinix_optix /data/adb/modules/*; do [ -f "$d/webroot/cgi-bin/api.cgi" ]' + (onlyActive ? ' && [ ! -f "$d/disable" ]' : '') + ' && { echo "$d"; break; }; done';
+            let d = (await ksuExec(probe(true))).trim();
+            if (!d) d = (await ksuExec(probe(false))).trim();
+            if (!/^\/data\/adb\/modules\/[A-Za-z0-9._-]+$/.test(d)) {
+                d = '/data/adb/modules/Optix_Omni';
+            }
+            _ksuModDir = d;
+            return _ksuModDir;
+        }
+
+        function isHttpBackend() {
+            if (typeof ksu !== 'undefined' && typeof ksu.exec === 'function' && window.location.port !== '8888') {
+                return false;
+            }
+            return window.location.protocol.startsWith('http');
+        }
+
         async function api(qs) {
-            if (window.location.protocol.startsWith('http')) {
+            if (isHttpBackend()) {
                 const r = await fetch('/cgi-bin/api.cgi?' + qs + '&_t=' + Date.now(), { cache: 'no-store' });
                 return await r.json();
             }
             if (typeof ksu !== 'undefined' && ksu.exec) {
+                const modDir = await getKsuModDir();
                 const safeQs = qs.replace(/'/g, '');
-                const raw = await ksuExec(`QUERY_STRING='${safeQs}' sh /data/adb/modules/infinix_optix/webroot/cgi-bin/api.cgi`);
+                const raw = await ksuExec(`QUERY_STRING='${safeQs}' sh '${modDir}/webroot/cgi-bin/api.cgi'`);
                 const idx = raw.indexOf('{');
                 return JSON.parse(idx >= 0 ? raw.slice(idx) : raw);
             }
@@ -1209,7 +1230,7 @@
         }
 
         async function uploadBinary(target, u8) {
-            if (window.location.protocol.startsWith('http')) {
+            if (isHttpBackend()) {
                 const r = await fetch(`/cgi-bin/upload.cgi?target=${encodeURIComponent(target)}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/octet-stream' },
@@ -1218,6 +1239,7 @@
                 return await r.json();
             }
             if (typeof ksu !== 'undefined' && ksu.exec) {
+                const modDir = await getKsuModDir();
                 const tmp = '/data/local/tmp/optix_ksu_up.bin';
                 await ksuExec(`rm -f ${tmp}`);
                 const chunkSz = 24000;
@@ -1229,9 +1251,9 @@
                     await ksuExec(`printf '%s' '${b64}' | base64 -d >> ${tmp}`);
                 }
                 let cmd = '';
-                if (target === 'bootlogo') cmd = `sh /data/adb/modules/infinix_optix/scripts/logo_tool.sh apply ${tmp}`;
-                else if (target === 'shutdown') cmd = `sh /data/adb/modules/infinix_optix/scripts/bootanim_tool.sh install_shutdown ${tmp}`;
-                else cmd = `sh /data/adb/modules/infinix_optix/scripts/bootanim_tool.sh install ${tmp}`;
+                if (target === 'bootlogo') cmd = `sh '${modDir}/scripts/logo_tool.sh' apply ${tmp}`;
+                else if (target === 'shutdown') cmd = `sh '${modDir}/scripts/bootanim_tool.sh' install_shutdown ${tmp}`;
+                else cmd = `sh '${modDir}/scripts/bootanim_tool.sh' install ${tmp}`;
                 const out = await ksuExec(`${cmd}; rc=$?; rm -f ${tmp}; exit $rc`);
                 return { ok: true, message: out.trim() };
             }

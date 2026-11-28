@@ -3,5 +3,5 @@ name=OptiX Omni Optimizer
 version=v4.1-Omni
 versionCode=41
 author=Froldik
-description=optimization and custom you device 
+description=Адаптивный оптимизатор с автоопределением устройства (Infinix / Google Pixel / AOSP): тюнинг ядра, древо ОЗУ и управление процессами, BootAnimation из видео, MTK Boot Logo и WebUI.
 action=true

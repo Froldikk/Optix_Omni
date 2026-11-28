@@ -1,7 +1,19 @@
 #!/system/bin/sh
-# OptiX v4.0 Omni • Universal BootAnimation & ShutdownAnimation Manager
-MODDIR="/data/adb/modules/infinix_optix"
-[ ! -d "$MODDIR" ] && MODDIR="${0%/*}/.."
+# OptiX v4.1 Omni • Universal BootAnimation & ShutdownAnimation Manager
+MODDIR=""
+case "$0" in
+    */*) _cand=$(cd "${0%/*}/.." 2>/dev/null && pwd); [ -d "$_cand/scripts" ] && MODDIR="$_cand" ;;
+esac
+if [ -z "$MODDIR" ]; then
+    for _d in /data/adb/modules/Optix_Omni /data/adb/modules/infinix_optix /data/adb/modules/*; do
+        [ -d "$_d/scripts" ] && [ ! -f "$_d/disable" ] && { MODDIR="$_d"; break; }
+    done
+fi
+if [ -z "$MODDIR" ]; then
+    for _d in /data/adb/modules/Optix_Omni /data/adb/modules/infinix_optix /data/adb/modules/*; do
+        [ -d "$_d/scripts" ] && { MODDIR="$_d"; break; }
+    done
+fi
 
 CONFIG_DIR="/data/adb/optix"
 CONFIG_FILE="$CONFIG_DIR/config.conf"

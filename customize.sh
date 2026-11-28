@@ -21,7 +21,7 @@ if [ -n "$_WMS" ]; then
 fi
 
 ui_print "************************************************"
-ui_print "* OptiX v4.0 Omni • Auto-Detect Optimizer      *"
+ui_print "* OptiX v4.1 Omni • Auto-Detect Optimizer      *"
 ui_print "************************************************"
 ui_print "  Устройство : ${DEV_BRAND} ${DEV_MODEL}"
 ui_print "  Платформа  : ${DEV_HW} (Android ${DEV_REL} / SDK ${DEV_SDK})"
@@ -107,7 +107,7 @@ else
     grep -q "^CUSTOM_BOOTANIM=" "$CONFIG_FILE" || echo "CUSTOM_BOOTANIM=false" >> "$CONFIG_FILE"
     grep -q "^CUSTOM_SHUTDOWN=" "$CONFIG_FILE" || echo "CUSTOM_SHUTDOWN=false" >> "$CONFIG_FILE"
     grep -q "^CUSTOM_LOGO=" "$CONFIG_FILE" || echo "CUSTOM_LOGO=false" >> "$CONFIG_FILE"
-    ui_print "- Конфигурация сохранена и обновлена до v4.0"
+    ui_print "- Конфигурация сохранена и обновлена до v4.1"
 fi
 
 echo "0" > "$CONFIG_DIR/boot_count"
@@ -131,6 +131,6 @@ if [ "$HAS_MTK_LOGO" = "true" ]; then
 fi
 
 ui_print " "
-ui_print "[✓] OptiX v4.0 Omni установлен!"
+ui_print "[✓] OptiX v4.1 Omni установлен!"
 ui_print "    * WebUI: http://127.0.0.1:8888 или KsuWebUI"
 ui_print "************************************************"

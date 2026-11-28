@@ -46,5 +46,5 @@ fi
 pkill -f "optix.*watcher\.sh" 2>/dev/null
 nohup sh "$MODDIR/scripts/watcher.sh" >/dev/null 2>&1 &
 
-cmd notification post -S bigtext -t "OptiX v4.0 • ${DEV_MODEL:-Android}" "TagOptix" "Режим: ${DEVICE_MODE} | WebUI: http://127.0.0.1:8888" 2>/dev/null
+cmd notification post -S bigtext -t "OptiX v4.1 • ${DEV_MODEL:-Android}" "TagOptix" "Режим: ${DEVICE_MODE} | WebUI: http://127.0.0.1:8888" 2>/dev/null
 exit 0

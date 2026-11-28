@@ -1,0 +1,7 @@
+id=Optix_Omni
+name=OptiX Omni Optimizer
+version=v4.1-Omni
+versionCode=41
+author=Froldik
+description=optimization and custom you device 
+action=true

@@ -1,0 +1,7 @@
+# Safe system properties for MT6789 / XOS 14
+dalvik.vm.dex2oat-threads=4
+dalvik.vm.image-dex2oat-threads=4
+persist.sys.usb.config=mtp,adb
+vendor.transsion.max_fling_velocity=10000
+persist.sys.persist.tran_max_cached_processes=36
+ro.surface_flinger.set_idle_timer_ms=4000

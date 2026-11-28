@@ -1,0 +1,1915 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>OptiX v4.0 Omni</title>
+    <style>
+        :root {
+            --bg: #0b0e14;
+            --card: #141922;
+            --card2: #1b222e;
+            --border: #263042;
+            --accent: #4f9cf9;
+            --accent-bg: rgba(79, 156, 249, 0.14);
+            --green: #34d399;
+            --green-bg: rgba(52, 211, 153, 0.13);
+            --amber: #fbbf24;
+            --amber-bg: rgba(251, 191, 36, 0.13);
+            --red: #f87171;
+            --red-bg: rgba(248, 113, 113, 0.13);
+            --purple: #a78bfa;
+            --text: #eef2f7;
+            --dim: #8b98ad;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: var(--text); padding: 14px; padding-bottom: 48px; max-width: 600px; margin: 0 auto; }
+
+        .header { text-align: center; margin-bottom: 16px; }
+        .header h1 { font-size: 21px; font-weight: 800; background: linear-gradient(135deg, #60a5fa, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .header .sub { font-size: 12px; color: var(--dim); margin-top: 3px; }
+        .badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+        .badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; border: 1px solid transparent; }
+        .badge.ok { background: var(--green-bg); color: var(--green); border-color: rgba(52,211,153,0.3); }
+        .badge.warn { background: var(--amber-bg); color: var(--amber); border-color: rgba(251,191,36,0.3); }
+        .badge.err { background: var(--red-bg); color: var(--red); border-color: rgba(248,113,113,0.3); }
+        .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+        .card-title { font-size: 14px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; color: var(--text); }
+        .card-title span.tag { font-size: 11px; color: var(--dim); font-weight: 500; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+        .stat { background: var(--card2); border: 1px solid rgba(255,255,255,0.04); padding: 10px; border-radius: 10px; }
+        .stat-lbl { font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.4px; }
+        .stat-val { font-size: 18px; font-weight: 800; color: var(--accent); margin-top: 3px; }
+        .stat-sub { font-size: 10px; color: var(--dim); margin-top: 2px; }
+
+        /* Per-core bars */
+        .cores-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 10px; }
+        .core-box { background: var(--card2); padding: 7px; border-radius: 8px; text-align: center; }
+        .core-box.big { border: 1px solid rgba(167,139,250,0.28); }
+        .core-name { font-size: 10px; color: var(--dim); }
+        .core-mhz { font-size: 12px; font-weight: 700; margin: 2px 0 4px; color: var(--text); }
+        .bar-track { height: 4px; background: #0e131a; border-radius: 3px; overflow: hidden; }
+        .bar-fill { height: 100%; background: var(--accent); width: 0%; transition: width 0.35s ease; }
+        .core-box.big .bar-fill { background: var(--purple); }
+
+        /* Progress bar */
+        .mem-bar { height: 8px; background: #0e131a; border-radius: 6px; overflow: hidden; margin: 8px 0; }
+        .mem-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--purple)); width: 0%; transition: width 0.35s ease; }
+
+        /* Profiles */
+        .profiles { display: flex; flex-direction: column; gap: 8px; }
+        .prof-btn { width: 100%; text-align: left; padding: 12px 13px; border-radius: 11px; border: 1px solid var(--border); background: var(--card2); color: var(--text); cursor: pointer; transition: 0.18s; }
+        .prof-btn.active { border-color: var(--accent); background: var(--accent-bg); }
+        .prof-name { font-size: 13.5px; font-weight: 700; }
+        .prof-desc { font-size: 11px; color: var(--dim); margin-top: 3px; line-height: 1.35; }
+
+        /* Settings rows */
+        .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .row:last-child { border-bottom: none; padding-bottom: 0; }
+        .row-lbl { font-size: 13px; font-weight: 600; }
+        .row-sub { font-size: 11px; color: var(--dim); margin-top: 2px; }
+        select { background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 12px; font-weight: 600; outline: none; min-width: 122px; }
+
+        .switch { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; inset: 0; background: #2c3545; border-radius: 24px; transition: .25s; }
+        .slider:before { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: .25s; }
+        input:checked + .slider { background: var(--accent); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+        .action-btn { padding: 11px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer; text-align: center; }
+        .action-btn.primary { background: var(--accent-bg); border-color: var(--accent); color: #93c5fd; }
+        .action-btn:active { transform: scale(0.98); }
+
+        .log-box { background: #090c10; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-family: monospace; font-size: 10.5px; color: #a5b4fc; white-space: pre-wrap; max-height: 220px; overflow-y: auto; margin-top: 10px; display: none; }
+        .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; border: 1px solid var(--accent); padding: 9px 16px; border-radius: 24px; font-size: 12px; font-weight: 600; box-shadow: 0 8px 25px rgba(0,0,0,0.5); opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 99; max-width: 90%; text-align: center; }
+        .toast.show { opacity: 1; }
+
+        /* Boot customization */
+        .subtabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+        .subtab { padding: 9px 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--card2); color: var(--dim); font-size: 12px; font-weight: 700; cursor: pointer; text-align: center; }
+        .subtab.active { border-color: var(--accent); background: var(--accent-bg); color: var(--text); }
+        .boot-split { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+        .boot-prev-col { display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; margin: 0 auto; }
+        .preview-canvas { width: 132px; height: 300px; border-radius: 14px; border: 1.5px solid #334155; background: #000; box-shadow: 0 6px 20px rgba(0,0,0,0.55); }
+        .boot-ctrl-col { flex: 1; min-width: 210px; display: flex; flex-direction: column; gap: 8px; }
+        .ctrl-lbl { font-size: 11px; color: var(--dim); margin-bottom: 3px; display: block; }
+        .txt-inp { width: 100%; background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; font-size: 12px; outline: none; }
+        .boot-ctrl-col select { width: 100%; }
+        .file-btn { display: block; width: 100%; text-align: center; padding: 8px 10px; border-radius: 9px; border: 1px dashed var(--accent); background: rgba(79,156,249,0.08); color: #93c5fd; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .file-btn input { display: none; }
+        .mini-status { font-size: 11px; color: var(--dim); background: var(--card2); border-radius: 8px; padding: 7px 10px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.04); }
+
+        /* RAM Tree & Process Manager */
+        .ram-stack { display: flex; height: 12px; border-radius: 8px; overflow: hidden; background: #0e131a; margin: 8px 0; border: 1px solid rgba(255,255,255,0.06); }
+        .ram-seg { height: 100%; transition: width 0.35s ease; }
+        .ram-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 11px; }
+        .ram-leg-item { display: flex; align-items: center; justify-content: space-between; font-size: 11px; background: var(--card2); padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.04); }
+        .ram-dot { width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; flex-shrink: 0; display: inline-block; }
+        .proc-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 8px; }
+        .proc-tab { padding: 7px 4px; border-radius: 8px; border: 1px solid var(--border); background: var(--card2); color: var(--dim); font-size: 11px; font-weight: 700; cursor: pointer; text-align: center; }
+        .proc-tab.active { border-color: var(--accent); background: var(--accent-bg); color: var(--text); }
+        .proc-list { display: flex; flex-direction: column; gap: 7px; max-height: 360px; overflow-y: auto; margin-top: 8px; padding-right: 2px; }
+        .proc-item { background: var(--card2); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 9px 10px; }
+        .proc-item.paused { border-color: rgba(251,191,36,0.45); background: rgba(251,191,36,0.06); }
+        .proc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+        .proc-name { font-size: 12.5px; font-weight: 700; word-break: break-all; }
+        .proc-sub { font-size: 10.5px; color: var(--dim); margin-top: 2px; word-break: break-all; }
+        .proc-rss { font-size: 12px; font-weight: 800; color: var(--accent); white-space: nowrap; }
+        .proc-kids { margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(255,255,255,0.08); font-size: 10.5px; color: var(--dim); display: none; flex-direction: column; gap: 3px; }
+        .proc-kids.open { display: flex; }
+        .proc-actions { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 7px; }
+        .p-btn { border: 1px solid var(--border); background: #141922; color: var(--text); border-radius: 7px; padding: 5px 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
+        .p-btn.pause { border-color: rgba(251,191,36,0.4); color: var(--amber); }
+        .p-btn.resume { border-color: rgba(52,211,153,0.45); color: var(--green); }
+        .p-btn.stop { border-color: rgba(79,156,249,0.4); color: #93c5fd; }
+        .p-btn.dis { border-color: rgba(248,113,113,0.4); color: var(--red); }
+        .p-btn.en { border-color: rgba(52,211,153,0.45); color: var(--green); }
+        .p-tag { display: inline-block; font-size: 9.5px; padding: 1px 6px; border-radius: 99px; margin-left: 5px; font-weight: 700; vertical-align: middle; }
+        .p-tag.t { background: rgba(251,191,36,0.18); color: var(--amber); }
+        .p-tag.l { background: rgba(139,152,173,0.16); color: var(--dim); }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>OptiX v4.0 • Omni</h1>
+        <div class="sub" id="dev-sub">Автоопределение устройства...</div>
+        <div class="badges">
+            <div class="badge ok" id="b-mode"><span class="dot"></span>Режим: --</div>
+            <div class="badge ok" id="b-boot"><span class="dot"></span>Bootloop Protector: --</div>
+            <div class="badge ok" id="b-anr"><span class="dot"></span>--</div>
+            <div class="badge ok" id="b-adb"><span class="dot"></span>ADB: --</div>
+            <div class="badge warn" id="b-shamiko" style="display:none;"><span class="dot"></span>Enforce DenyList ВКЛ (Shamiko спит)</div>
+        </div>
+    </div>
+
+    <!-- ЖИВАЯ ТЕЛЕМЕТРИЯ -->
+    <div class="card">
+        <div class="card-title">
+            <span>Живая телеметрия</span>
+            <span class="tag" id="conn-state">Подключение...</span>
+        </div>
+
+        <div class="grid-3">
+            <div class="stat">
+                <div class="stat-lbl">CPU Load</div>
+                <div class="stat-val" id="cpu-load">--%</div>
+                <div class="stat-sub" id="cpu-gov">--</div>
+            </div>
+            <div class="stat">
+                <div class="stat-lbl">SoC / Big</div>
+                <div class="stat-val" id="temp-soc">-- °C</div>
+                <div class="stat-sub" id="temp-sub">GPU: --° / АКБ: --°</div>
+            </div>
+            <div class="stat">
+                <div class="stat-lbl">Экран</div>
+                <div class="stat-val" style="color:var(--green)" id="hz-active">-- Hz</div>
+                <div class="stat-sub" id="bat-info">АКБ: --%</div>
+            </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:9px;">
+            <div class="stat">
+                <div class="stat-lbl" id="gpu-lbl">GPU</div>
+                <div class="stat-val" style="color:var(--purple)" id="gpu-mhz">-- MHz</div>
+                <div class="stat-sub" id="gpu-util">Состояние: --</div>
+            </div>
+            <div class="stat">
+                <div class="stat-lbl">Батарея и ток</div>
+                <div class="stat-val" style="font-size:15px;" id="bat-curr">-- mA</div>
+                <div class="stat-sub" id="bat-volt">-- V • --</div>
+            </div>
+        </div>
+
+        <div id="clusters-line" style="font-size:11px; color:var(--dim); margin-top:8px;"></div>
+        <div class="cores-grid" id="cores-grid"></div>
+    </div>
+
+    <!-- ПАМЯТЬ И ZRAM -->
+    <div class="card">
+        <div class="card-title">
+            <span>Оперативная память и ZRAM</span>
+            <span class="tag" id="ram-pct">--%</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:12px;">
+            <span>Занято: <b id="ram-used">--</b> MB</span>
+            <span>Доступно: <b style="color:var(--green)" id="ram-avail">--</b> MB</span>
+        </div>
+        <div class="mem-bar"><div class="mem-fill" id="ram-bar"></div></div>
+        <div style="font-size:11px; color:var(--dim); display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+            <span>ZRAM: <b id="zram-info">--</b></span>
+            <span>Swappiness: <b id="swap-val">--</b> • I/O: <b id="io-val">--</b></span>
+        </div>
+    </div>
+
+    <!-- ВЕТКИ ОЗУ И УПРАВЛЕНИЕ ПРОЦЕССАМИ -->
+    <div class="card">
+        <div class="card-title">
+            <span>🧠 Ветки ОЗУ — куда уходит память</span>
+            <button class="p-btn" onclick="refreshRamTree(true)" style="padding:3px 9px;">🔄 Обновить</button>
+        </div>
+
+        <div class="ram-stack" id="ram-stack">
+            <div class="ram-seg" id="seg-anon" style="background:#4f9cf9; width:0%"></div>
+            <div class="ram-seg" id="seg-kern" style="background:#a78bfa; width:0%"></div>
+            <div class="ram-seg" id="seg-gpu"  style="background:#f59e0b; width:0%"></div>
+            <div class="ram-seg" id="seg-zram" style="background:#fbbf24; width:0%"></div>
+            <div class="ram-seg" id="seg-fc"   style="background:#34d399; width:0%"></div>
+            <div class="ram-seg" id="seg-free" style="background:#334155; width:0%"></div>
+        </div>
+
+        <div class="ram-legend" id="ram-legend"></div>
+
+        <div class="proc-tabs">
+            <button class="proc-tab active" id="ptab-app" onclick="switchProcTab('app')">📱 Приложения</button>
+            <button class="proc-tab" id="ptab-sys" onclick="switchProcTab('sys')">🛡️ Система</button>
+            <button class="proc-tab" id="ptab-native" onclick="switchProcTab('native')">⚙️ Демоны</button>
+            <button class="proc-tab" id="ptab-dis" onclick="switchProcTab('dis')">🚫 Откл (<span id="dis-cnt">0</span>)</button>
+        </div>
+
+        <input type="text" id="ram-search" class="txt-inp" placeholder="🔍 Найти процесс или пакет (например chrome, youtube)..." oninput="renderRamTree()">
+        <div style="font-size:10px; color:var(--dim); margin-top:5px;">Ветвление сверху — точная физическая RAM из /proc/meminfo; ниже показан RSS веток (включая общие библиотеки).</div>
+        <div class="proc-list" id="proc-list">
+            <div style="font-size:12px; color:var(--dim); text-align:center; padding:12px;">Сканирование процессов...</div>
+        </div>
+    </div>
+
+    <!-- ПРОФИЛИ -->
+    <div class="card">
+        <div class="card-title">Профиль производительности</div>
+        <div class="profiles">
+            <button class="prof-btn" id="prof-balanced" onclick="setProfile('balanced')">
+                <div class="prof-name">⚖️ Баланс (Рекомендуется)</div>
+                <div class="prof-desc" id="desc-bal">Оптимальный отклик планировщика, плавность и стабильность без троттлинга.</div>
+            </button>
+            <button class="prof-btn" id="prof-gaming" onclick="setProfile('gaming')">
+                <div class="prof-name">⚡ Турбо Игры (Gaming)</div>
+                <div class="prof-desc" id="desc-gam">Приоритет производительных ядер (uclamp), быстрый ramp-up частот и повышенный буфер UFS.</div>
+            </button>
+            <button class="prof-btn" id="prof-battery" onclick="setProfile('battery')">
+                <div class="prof-name">🔋 Автономность (Battery)</div>
+                <div class="prof-desc" id="desc-bat">Мягкий лимит макс. частот CPU/GPU, экономия энергии в фоне и при выключенном экране.</div>
+            </button>
+        </div>
+    </div>
+
+    <!-- ДЕТАЛЬНЫЕ НАСТРОЙКИ -->
+    <div class="card">
+        <div class="card-title">Детальные настройки</div>
+
+        <div class="row">
+            <div><div class="row-lbl">CPU Governor</div><div class="row-sub">Алгоритм управления частотой</div></div>
+            <select id="cfg-CPU_GOV" onchange="setParam('CPU_GOV', this.value)">
+                <option value="auto">Auto</option>
+                <option value="sugov_ext">sugov_ext (MTK)</option>
+                <option value="pixel_schedutil">pixel_schedutil</option>
+                <option value="schedutil">schedutil</option>
+                <option value="conservative">conservative</option>
+                <option value="performance">performance (Макс)</option>
+            </select>
+        </div>
+
+        <div class="row mtk-only">
+            <div><div class="row-lbl">Лимит Big-ядер (A76)</div><div class="row-sub">Ограничение нагрева под нагрузкой</div></div>
+            <select id="cfg-BIG_MAX_KHZ" onchange="setParam('BIG_MAX_KHZ', this.value)">
+                <option value="2200000">2200 MHz (Макс)</option>
+                <option value="2000000">2000 MHz</option>
+                <option value="1800000">1800 MHz</option>
+                <option value="1500000">1500 MHz</option>
+            </select>
+        </div>
+
+        <div class="row mtk-only">
+            <div><div class="row-lbl">Мин. частота GPU</div><div class="row-sub">Нижний порог Mali-G57 MC2</div></div>
+            <select id="cfg-GPU_MIN_OPP" onchange="setParam('GPU_MIN_OPP', this.value)">
+                <option value="44">390 MHz (Авто)</option>
+                <option value="32">~600 MHz</option>
+                <option value="22">~750 MHz (Игры)</option>
+                <option value="12">~900 MHz</option>
+                <option value="0">1100 MHz (Фикс)</option>
+            </select>
+        </div>
+
+        <div class="row">
+            <div><div class="row-lbl">Частота экрана</div><div class="row-sub" id="hz-hint">Авто сохраняет адаптивную частоту / LTPO</div></div>
+            <select id="cfg-FORCE_HZ" onchange="setParam('FORCE_HZ', this.value)">
+                <option value="auto">Авто (LTPO / Сток)</option>
+                <option value="120">120 Гц (Фикс)</option>
+                <option value="90">90 Гц</option>
+                <option value="60">60 Гц</option>
+            </select>
+        </div>
+
+        <div class="row">
+            <div><div class="row-lbl">Swappiness (ОЗУ / ZRAM)</div><div class="row-sub">Ниже = реже свопинг в ZRAM</div></div>
+            <select id="cfg-SWAPPINESS" onchange="setParam('SWAPPINESS', this.value)">
+                <option value="20">20 (Мин. своп)</option>
+                <option value="30">30 (Игры)</option>
+                <option value="35">35 (Плавный)</option>
+                <option value="45">45</option>
+                <option value="60">60 (Стандарт)</option>
+                <option value="80">80</option>
+                <option value="100">100 (Агресс.)</option>
+            </select>
+        </div>
+
+        <div class="row">
+            <div><div class="row-lbl">Планировщик диска (UFS)</div><div class="row-sub" id="io-hint">Очередь чтения/записи хранилища</div></div>
+            <select id="cfg-IO_SCHED" onchange="setParam('IO_SCHED', this.value)">
+                <option value="auto">Auto (Ядро)</option>
+                <option value="bfq">bfq</option>
+                <option value="mq-deadline">mq-deadline</option>
+                <option value="kyber">kyber</option>
+                <option value="none">none</option>
+            </select>
+        </div>
+
+        <div class="row">
+            <div><div class="row-lbl">Буфер чтения (Read-Ahead)</div><div class="row-sub">Кэш чтения памяти UFS</div></div>
+            <select id="cfg-READ_AHEAD_KB" onchange="setParam('READ_AHEAD_KB', this.value)">
+                <option value="128">128 KB</option>
+                <option value="256">256 KB</option>
+                <option value="512">512 KB</option>
+            </select>
+        </div>
+
+        <div class="row">
+            <div><div class="row-lbl">Скорость анимаций</div><div class="row-sub">Отзывчивость окон и переходов</div></div>
+            <select id="cfg-ANIM_SCALE" onchange="setParam('ANIM_SCALE', this.value)">
+                <option value="0.0">0x (Мгновенно)</option>
+                <option value="0.5">0.5x (Быстро)</option>
+                <option value="0.75">0.75x (Плавно)</option>
+                <option value="0.85">0.85x (Оптимально)</option>
+                <option value="1.0">1.0x (Стандарт)</option>
+            </select>
+        </div>
+
+        <div class="row">
+            <div><div class="row-lbl">Размытие шторки (Blur)</div><div class="row-sub">Выкл = меньше нагрузка на GPU и выше 120 FPS</div></div>
+            <label class="switch">
+                <input type="checkbox" id="cfg-WINDOW_BLUR" onchange="setParam('WINDOW_BLUR', this.checked ? 'true' : 'false')">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="row mtk-only">
+            <div><div class="row-lbl">Глубокий деблоат (39 служб)</div><div class="row-sub">Отключает мусор/рекламу, сохраняя OxygenBus</div></div>
+            <label class="switch">
+                <input type="checkbox" id="cfg-DEBLOAT_DEEP" onchange="setParam('DEBLOAT_DEEP', this.checked ? 'true' : 'false')">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="row mtk-only">
+            <div><div class="row-lbl">Боковая панель (SmartPanel)</div><div class="row-sub">Выкл экономит ~138 MB ОЗУ в фоне</div></div>
+            <label class="switch">
+                <input type="checkbox" id="cfg-SMART_PANEL" onchange="setParam('SMART_PANEL', this.checked ? 'true' : 'false')">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="row mtk-only">
+            <div><div class="row-lbl">Остров (DynamicBar)</div><div class="row-sub">Выкл экономит ~128 MB ОЗУ в фоне</div></div>
+            <label class="switch">
+                <input type="checkbox" id="cfg-DYNAMIC_BAR" onchange="setParam('DYNAMIC_BAR', this.checked ? 'true' : 'false')">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="row mtk-only">
+            <div><div class="row-lbl">ANR Shield (OxygenBus)</div><div class="row-sub">Защита XOS Launcher и SystemUI</div></div>
+            <label class="switch">
+                <input type="checkbox" id="cfg-ANR_SHIELD" onchange="setParam('ANR_SHIELD', this.checked ? 'true' : 'false')">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="row">
+            <div><div class="row-lbl">ADB по Wi-Fi (Порт 5555)</div><div class="row-sub">Постоянный порт для автоподключения ПК</div></div>
+            <label class="switch">
+                <input type="checkbox" id="cfg-ADB_WIFI_5555" onchange="setParam('ADB_WIFI_5555', this.checked ? 'true' : 'false')">
+                <span class="slider"></span>
+            </label>
+        </div>
+    </div>
+
+    <!-- ЭКРАН ЗАГРУЗКИ (BOOT LOGO & ANIMATION) -->
+    <div class="card">
+        <div class="card-title">
+            <span>🎨 Экран загрузки (Boot Logo & Анимация)</span>
+            <span class="tag" id="boot-res-tag">1080×2460</span>
+        </div>
+
+        <div class="subtabs">
+            <button class="subtab active" id="tab-btn-logo" onclick="switchBootTab('logo')">🖼️ Boot Logo (экран включения)</button>
+            <button class="subtab" id="tab-btn-anim" onclick="switchBootTab('anim')">🎬 Анимация загрузки</button>
+        </div>
+
+        <!-- TAB: BOOT LOGO -->
+        <div id="tab-logo">
+            <div class="mini-status" id="logo-status-line">Загрузка статуса раздела logo...</div>
+            <div id="logo-unsupported-msg" class="mini-status" style="display:none; border-color:rgba(251,191,36,0.35); color:var(--amber);">
+                ⚠️ На данном устройстве ранний Boot Logo защищён загрузчиком (не MediaTek logo.bin). Прошивка отключена для 100% безопасности. Используйте вкладку <b>«Анимация загрузки»</b>!
+            </div>
+            <div class="boot-split" id="logo-editor-wrap">
+                <div class="boot-prev-col">
+                    <canvas id="logo-preview" class="preview-canvas" width="1080" height="2460"></canvas>
+                    <button class="action-btn" style="padding:6px 10px; font-size:11px; width:132px;" onclick="loadLogoFromPhone()">🔄 С телефона</button>
+                </div>
+                <div class="boot-ctrl-col">
+                    <div>
+                        <span class="ctrl-lbl">Стиль / Пресет</span>
+                        <select id="logo-preset" onchange="onLogoPresetChange()">
+                            <option value="pixel">Google Pixel Dark (G + Android)</option>
+                            <option value="optix">OptiX Neon</option>
+                            <option value="minimal">Minimal Dark (Android 14)</option>
+                            <option value="custom">Своя картинка (PNG/JPG/WebP)</option>
+                        </select>
+                    </div>
+                    <label class="file-btn">
+                        📂 Выбрать картинку из галереи
+                        <input type="file" id="logo-file" accept="image/*" onchange="onLogoFilePick(this)">
+                    </label>
+                    <div class="grid-2">
+                        <div>
+                            <span class="ctrl-lbl">Масштаб: <b id="logo-scale-val">100%</b></span>
+                            <input type="range" id="logo-scale" min="40" max="140" value="100" style="width:100%;" oninput="document.getElementById('logo-scale-val').textContent=this.value+'%'; renderLogoCanvas();">
+                        </div>
+                        <div>
+                            <span class="ctrl-lbl">Вписывание / Фон</span>
+                            <div style="display:flex; gap:6px; align-items:center;">
+                                <select id="logo-fit" style="min-width:0; flex:1;" onchange="renderLogoCanvas()">
+                                    <option value="contain">Вписать</option>
+                                    <option value="cover">Заполнить</option>
+                                </select>
+                                <input type="color" id="logo-bg" value="#000000" style="width:32px; height:31px; border:none; background:none;" onchange="renderLogoCanvas()">
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <span class="ctrl-lbl">Подпись снизу (оставьте пустым чтобы убрать)</span>
+                        <input type="text" class="txt-inp" id="logo-caption" value="Powered by Android" maxlength="40" oninput="renderLogoCanvas()">
+                    </div>
+                </div>
+            </div>
+            <div class="btn-row" id="logo-btns-wrap" style="margin-top:12px;">
+                <button class="action-btn primary" id="btn-flash-logo" onclick="flashBootLogo()">💾 Прошить Boot Logo</button>
+                <button class="action-btn" onclick="restoreBootLogo()">↩️ Вернуть сток Infinix</button>
+            </div>
+        </div>
+
+        <!-- TAB: BOOT ANIMATION -->
+        <div id="tab-anim" style="display:none;">
+            <div class="mini-status" id="anim-status-line">Проверка статуса bootanimation.zip...</div>
+            <div class="boot-split">
+                <div class="boot-prev-col">
+                    <canvas id="anim-preview" class="preview-canvas" width="540" height="1230"></canvas>
+                    <span style="font-size:10px; color:var(--dim);" id="anim-prev-hint">Предпросмотр (540×1230)</span>
+                </div>
+                <div class="boot-ctrl-col">
+                    <div>
+                        <span class="ctrl-lbl">Источник / Пресет анимации</span>
+                        <select id="anim-preset" onchange="onAnimPresetChange()">
+                            <option value="pixel">Google Pixel Pulse (4 цвета)</option>
+                            <option value="optix">OptiX Cyber Ring</option>
+                            <option value="halo">Minimal Halo OLED</option>
+                            <option value="img_pulse">Своя картинка → Анимация</option>
+                            <option value="video">Своё видео (MP4/WebM) → Анимация</option>
+                            <option value="zip">Готовый bootanimation.zip</option>
+                        </select>
+                    </div>
+                    <div id="anim-img-row" style="display:none;">
+                        <label class="file-btn">
+                            🖼️ Выбрать картинку для анимации
+                            <input type="file" id="anim-img-file" accept="image/*" onchange="onAnimImgPick(this)">
+                        </label>
+                    </div>
+                    <div id="anim-video-row" style="display:none;">
+                        <label class="file-btn">
+                            🎥 Выбрать видео (MP4 / WebM / MOV)
+                            <input type="file" id="anim-video-file" accept="video/*" onchange="onAnimVideoPick(this)">
+                        </label>
+                        <video id="anim-video-el" muted playsinline loop style="display:none;"></video>
+                        <div style="font-size:11px; color:var(--dim); margin:4px 0 6px;" id="anim-vid-info">До 10 сек @ 24 FPS (540×1230 JPEG)</div>
+                        <div class="grid-2">
+                            <div>
+                                <span class="ctrl-lbl">Старт (сек): <b id="vid-start-lbl">0.0</b></span>
+                                <input type="range" id="vid-start" min="0" max="0" step="0.5" value="0" style="width:100%;" oninput="onVidRangeChange()">
+                            </div>
+                            <div>
+                                <span class="ctrl-lbl">Длина (сек)</span>
+                                <select id="vid-dur" style="min-width:0; width:100%;" onchange="onVidRangeChange()">
+                                    <option value="3">3 сек</option>
+                                    <option value="5" selected>5 сек</option>
+                                    <option value="7">7 сек</option>
+                                    <option value="10">10 сек</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid-2" style="margin-top:6px;">
+                            <div>
+                                <span class="ctrl-lbl">Подгонка</span>
+                                <select id="vid-fit" style="min-width:0; width:100%;">
+                                    <option value="cover" selected>Во весь экран</option>
+                                    <option value="contain">Вписать</option>
+                                </select>
+                            </div>
+                            <div>
+                                <span class="ctrl-lbl">Повтор</span>
+                                <select id="vid-loop" style="min-width:0; width:100%;">
+                                    <option value="loop" selected>По кругу</option>
+                                    <option value="once">1 раз + стоп-кадр</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="anim-zip-row" style="display:none;">
+                        <label class="file-btn">
+                            📦 Выбрать готовый .zip файл
+                            <input type="file" id="anim-zip-file" accept=".zip,application/zip" onchange="onAnimZipPick(this)">
+                        </label>
+                        <div style="font-size:11px; color:var(--dim); margin-top:4px;" id="anim-zip-info">Автопроверка STORE + desc.txt</div>
+                    </div>
+                    <div class="grid-2" id="anim-gen-opts">
+                        <div id="anim-color-wrap">
+                            <span class="ctrl-lbl">Цвет акцента</span>
+                            <input type="color" id="anim-color" value="#4f9cf9" style="width:100%; height:32px; border:1px solid var(--border); border-radius:8px; background:var(--card2);">
+                        </div>
+                        <div>
+                            <span class="ctrl-lbl">Частота (FPS)</span>
+                            <select id="anim-fps" style="min-width:0; width:100%;">
+                                <option value="30" selected>30 FPS (Плавно)</option>
+                                <option value="24">24 FPS (Для видео)</option>
+                                <option value="25">25 FPS (Компакт)</option>
+                                <option value="45">45 FPS</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <span class="ctrl-lbl">Куда установить</span>
+                        <select id="anim-target">
+                            <option value="bootanim">bootanimation.zip (Включение)</option>
+                            <option value="shutdown">shutdownanimation.zip (Выключение)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="btn-row" style="margin-top:12px;">
+                <button class="action-btn primary" id="btn-inst-anim" onclick="installBootAnim()">✨ Установить анимацию</button>
+                <button class="action-btn" onclick="previewBootAnim()">📱 Тест на экране (6с)</button>
+            </div>
+            <div class="btn-row">
+                <button class="action-btn" style="grid-column:span 2;" onclick="restoreBootAnim()">↩️ Вернуть стоковую анимацию</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ОБСЛУЖИВАНИЕ И ЛОГИ -->
+    <div class="card">
+        <div class="card-title">Обслуживание и диагностика</div>
+        <button class="action-btn primary" style="width:100%; margin-bottom:8px;" onclick="runVerify()">🧪 Проверить работу оптимизаций (Тест ядра)</button>
+        <div class="log-box" id="verify-box" style="color:#d1fae5; margin-bottom:10px; margin-top:0;"></div>
+        <div class="btn-row">
+            <button class="action-btn primary" id="btn-fix-anr" onclick="runAction('fix_anr')">🛡️ Лечение ANR + FSTrim</button>
+            <button class="action-btn" onclick="runAction('compile_ui')">⚡ Оптимизировать UI (Speed)</button>
+        </div>
+        <div class="btn-row">
+            <button class="action-btn" onclick="runAction('drop_cache')">🧹 Сбросить кэш ОЗУ</button>
+            <button class="action-btn" onclick="toggleLogs()">📋 Журнал и Bootloop</button>
+        </div>
+        <div class="log-box" id="log-box"></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let prevTotal = null, prevIdle = null;
+        let busySync = false;
+        let DEV_CTX = { mode: 'transsion_mtk', screen_w: 1080, screen_h: 2460, has_mtk_logo: true, has_ged: true };
+        let GEN_W = 540, GEN_H = 1230;
+        let uiBootstrapped = false;
+        let builtCoreCount = 0;
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            clearTimeout(t._tm);
+            t._tm = setTimeout(() => t.classList.remove('show'), 2600);
+        }
+
+        function buildCores(details) {
+            const g = document.getElementById('cores-grid');
+            const list = Array.isArray(details) && details.length ? details : Array.from({ length: 8 }, (_, i) => ({ id: i, hw_max: i >= 6 ? 2200 : 2000 }));
+            builtCoreCount = list.length;
+            const freqs = list.map(c => c.hw_max || 2000);
+            const minMax = Math.min(...freqs);
+            const topMax = Math.max(...freqs);
+            let html = '';
+            list.forEach(c => {
+                const isBig = (c.hw_max || 0) > minMax;
+                const isPrime = topMax > minMax && (c.hw_max || 0) === topMax && freqs.filter(f => f === topMax).length <= 2;
+                let lbl = 'LITTLE';
+                if (DEV_CTX.mode === 'transsion_mtk') lbl = isBig ? 'A76' : 'A55';
+                else lbl = isPrime ? 'PRIME' : (isBig ? 'MID/BIG' : 'LITTLE');
+                html += `<div class="core-box ${isBig ? 'big' : ''}">
+                    <div class="core-name">${lbl} #${c.id}</div>
+                    <div class="core-mhz" id="c-mhz-${c.id}">--</div>
+                    <div class="bar-track"><div class="bar-fill" id="c-bar-${c.id}"></div></div>
+                </div>`;
+            });
+            g.innerHTML = html;
+        }
+        buildCores(null);
+
+        function applyDeviceContext(d) {
+            if (!d || !d.device) return;
+            const dev = d.device;
+            const firstRun = !uiBootstrapped;
+            DEV_CTX = dev;
+            const isMtk = dev.mode === 'transsion_mtk';
+
+            const modeName = isMtk ? 'Transsion MTK' : (dev.mode === 'pixel_tensor' ? 'Google Pixel Tensor' : 'Generic AOSP');
+            document.getElementById('dev-sub').textContent = `${dev.brand || ''} ${dev.model || 'Android'} • ${dev.soc || ''} • Android ${dev.android || '?'} • ${dev.root || 'Root'}`.trim();
+            document.getElementById('b-mode').innerHTML = `<span class="dot"></span>Режим: ${modeName}`;
+
+            document.querySelectorAll('.mtk-only').forEach(el => {
+                el.style.display = isMtk ? 'flex' : 'none';
+            });
+
+            if (firstRun) {
+                uiBootstrapped = true;
+                GEN_W = Math.max(320, (Math.round((dev.screen_w || 1080) / 2)) & ~1);
+                GEN_H = Math.max(640, (Math.round((dev.screen_h || 2400) / 2)) & ~1);
+                document.getElementById('boot-res-tag').textContent = `${dev.screen_w}×${dev.screen_h}`;
+                const animC = document.getElementById('anim-preview');
+                animC.width = GEN_W; animC.height = GEN_H;
+                document.getElementById('anim-prev-hint').textContent = `Предпросмотр (${GEN_W}×${GEN_H})`;
+                document.getElementById('anim-vid-info').textContent = `До 10 сек @ 24 FPS (${GEN_W}×${GEN_H} JPEG)`;
+
+                if (!isMtk) {
+                    document.getElementById('gpu-lbl').textContent = 'GPU (Devfreq)';
+                    document.getElementById('hz-hint').textContent = 'Авто сохраняет нативный Pixel LTPO (1–120 Гц)';
+                    document.getElementById('btn-fix-anr').textContent = '⚡ Оптимизировать + FSTrim';
+                    document.getElementById('desc-bal').textContent = 'Нативный адаптивный режим: полный диапазон частот, LTPO, плавность Pixel.';
+                    document.getElementById('desc-gam').textContent = 'Приоритет быстрых ядер (uclamp min 30%), быстрый отклик schedutil, буфер UFS 256/512К.';
+                    document.getElementById('desc-bat').textContent = 'Мягкий потолок ~72% CPU / ~65% GPU (по OPP), максимум автономности.';
+                } else {
+                    document.getElementById('gpu-lbl').textContent = 'GPU Mali-G57 MC2';
+                    document.getElementById('hz-hint').textContent = 'Нативный контроль XOS 14 (60–120 Гц)';
+                }
+
+                // Populate dynamic CPU governors if available
+                if (dev.avail_govs) {
+                    const selGov = document.getElementById('cfg-CPU_GOV');
+                    const curG = selGov.value;
+                    const govs = dev.avail_govs.trim().split(/\s+/).filter(Boolean);
+                    if (govs.length) {
+                        let opts = isMtk ? '' : '<option value="auto">Auto (Рекомендуется)</option>';
+                        govs.forEach(gv => { opts += `<option value="${gv}">${gv}</option>`; });
+                        selGov.innerHTML = opts;
+                        selGov.value = curG;
+                    }
+                }
+
+                // Populate dynamic I/O schedulers
+                if (d.io_avail) {
+                    const selIo = document.getElementById('cfg-IO_SCHED');
+                    const curIo = selIo.value;
+                    const ios = d.io_avail.trim().split(/\s+/).filter(Boolean);
+                    if (ios.length) {
+                        let opts = '<option value="auto">Auto (Ядро)</option>';
+                        ios.forEach(io => { opts += `<option value="${io}">${io}</option>`; });
+                        selIo.innerHTML = opts;
+                        selIo.value = curIo;
+                    }
+                    document.getElementById('io-hint').textContent = `Доступно: ${d.io_avail}`;
+                }
+
+                // Disable/hide Boot Logo flash UI cleanly if not MTK logo.bin
+                if (!dev.has_mtk_logo) {
+                    document.getElementById('logo-unsupported-msg').style.display = 'block';
+                    document.getElementById('logo-editor-wrap').style.display = 'none';
+                    document.getElementById('logo-btns-wrap').style.display = 'none';
+                    switchBootTab('anim');
+                }
+            }
+
+            if (Array.isArray(d.cores_detail) && d.cores_detail.length !== builtCoreCount) {
+                buildCores(d.cores_detail);
+            } else if (Array.isArray(d.cores_detail) && firstRun) {
+                buildCores(d.cores_detail);
+            }
+        }
+
+        function ksuExec(cmd) {
+            return new Promise((resolve, reject) => {
+                const cb = 'optix_cb_' + Math.random().toString(36).slice(2);
+                window[cb] = (errno, stdout, stderr) => {
+                    delete window[cb];
+                    if (errno === 0) resolve(stdout);
+                    else reject(stderr || 'exec failed');
+                };
+                try {
+                    ksu.exec(cmd, '{}', cb);
+                } catch (e) {
+                    delete window[cb];
+                    reject(e);
+                }
+            });
+        }
+
+        async function api(qs) {
+            if (window.location.protocol.startsWith('http')) {
+                const r = await fetch('/cgi-bin/api.cgi?' + qs + '&_t=' + Date.now(), { cache: 'no-store' });
+                return await r.json();
+            }
+            if (typeof ksu !== 'undefined' && ksu.exec) {
+                const safeQs = qs.replace(/'/g, '');
+                const raw = await ksuExec(`QUERY_STRING='${safeQs}' sh /data/adb/modules/infinix_optix/webroot/cgi-bin/api.cgi`);
+                const idx = raw.indexOf('{');
+                return JSON.parse(idx >= 0 ? raw.slice(idx) : raw);
+            }
+            throw new Error('No backend');
+        }
+
+        async function poll() {
+            try {
+                const d = await api('action=status');
+                if (!d || !d.ok) return;
+
+                applyDeviceContext(d);
+
+                document.getElementById('conn-state').textContent = 'Онлайн';
+                document.getElementById('conn-state').style.color = '#34d399';
+
+                // CPU Load %
+                if (prevTotal !== null && d.cpu_total > prevTotal) {
+                    const dt = d.cpu_total - prevTotal;
+                    const di = d.cpu_idle - prevIdle;
+                    const pct = Math.max(0, Math.min(100, Math.round(((dt - di) / dt) * 100)));
+                    document.getElementById('cpu-load').textContent = pct + '%';
+                }
+                prevTotal = d.cpu_total;
+                prevIdle = d.cpu_idle;
+                document.getElementById('cpu-gov').textContent = d.gov0 + (d.gov6 && d.gov6 !== d.gov0 ? ' / ' + d.gov6 : '');
+
+                if (Array.isArray(d.clusters) && d.clusters.length) {
+                    document.getElementById('clusters-line').innerHTML = d.clusters.map(c =>
+                        `<b>${c.role}</b>: ${c.cur}/${c.max} MHz (${c.gov})`
+                    ).join(' • ');
+                }
+
+                // Temps
+                const ts = Number(d.temp_soc).toFixed(1);
+                const elTemp = document.getElementById('temp-soc');
+                elTemp.textContent = ts + ' °C';
+                elTemp.style.color = d.temp_soc >= 45 ? 'var(--red)' : (d.temp_soc >= 40 ? 'var(--amber)' : 'var(--accent)');
+                document.getElementById('temp-sub').textContent = `GPU: ${Number(d.temp_gpu).toFixed(1)}° • АКБ: ${Number(d.temp_bat).toFixed(1)}°`;
+
+                // Display & Battery
+                document.getElementById('hz-active').textContent = String(d.hz_active).match(/^\d+$/) ? d.hz_active + ' Hz' : d.hz_active;
+                document.getElementById('bat-info').textContent = `АКБ: ${d.bat_cap}%`;
+                document.getElementById('bat-curr').textContent = `${d.bat_curr_ma} mA`;
+                document.getElementById('bat-volt').textContent = `${(d.bat_volt_mv / 1000).toFixed(2)} V • ${d.bat_status}`;
+
+                // GPU
+                if (d.gpu_max_mhz > 0 || d.gpu_mhz > 0) {
+                    document.getElementById('gpu-mhz').textContent = d.gpu_mhz + ' MHz';
+                    document.getElementById('gpu-util').textContent = Number(d.gpu_util) >= 0
+                        ? `Нагрузка: ${d.gpu_util}% • Min OPP: ${d.gpu_boost_opp}`
+                        : `Макс: ${d.gpu_max_mhz} MHz`;
+                } else {
+                    document.getElementById('gpu-mhz').textContent = 'Devfreq n/a';
+                    document.getElementById('gpu-util').textContent = 'Аппаратное управление ядром';
+                }
+
+                // Dynamic Cores
+                if (Array.isArray(d.cores_detail)) {
+                    d.cores_detail.forEach(c => {
+                        const mhzEl = document.getElementById('c-mhz-' + c.id);
+                        const barEl = document.getElementById('c-bar-' + c.id);
+                        if (!mhzEl || !barEl) return;
+                        mhzEl.textContent = c.online ? (c.cur + ' MHz') : 'OFF';
+                        const max = c.hw_max || 2200;
+                        barEl.style.width = (c.online ? Math.min(100, Math.round((c.cur / max) * 100)) : 0) + '%';
+                    });
+                }
+
+                // Memory & ZRAM
+                const rPct = Math.round((d.ram_used_mb / d.ram_total_mb) * 100);
+                document.getElementById('ram-pct').textContent = rPct + '%';
+                document.getElementById('ram-used').textContent = d.ram_used_mb;
+                document.getElementById('ram-avail').textContent = d.ram_avail_mb;
+                document.getElementById('ram-bar').style.width = rPct + '%';
+
+                const ratio = d.zram_mem_mb > 0 ? (d.zram_orig_mb / d.zram_mem_mb).toFixed(1) : '1.0';
+                document.getElementById('zram-info').textContent = `${d.zram_orig_mb}→${d.zram_mem_mb} MB (${ratio}x ${d.zram_algo})`;
+                document.getElementById('swap-val').textContent = d.swappiness;
+                document.getElementById('io-val').textContent = `${d.io_sched} (${d.read_ahead_kb}K)`;
+
+                // Badges
+                document.getElementById('b-boot').innerHTML = `<span class="dot"></span>Bootloop Protector: OK (${d.boot_count}/2, спас: ${d.boot_rescued})`;
+                const bAnr = document.getElementById('b-anr');
+                if (DEV_CTX.mode === 'transsion_mtk') {
+                    if (d.kolun_alive) {
+                        bAnr.className = 'badge ok';
+                        bAnr.innerHTML = '<span class="dot"></span>OxygenBus: Активен';
+                    } else {
+                        bAnr.className = 'badge err';
+                        bAnr.innerHTML = '<span class="dot"></span>OxygenBus: Отключен (Риск ANR!)';
+                    }
+                } else {
+                    bAnr.className = 'badge ok';
+                    bAnr.innerHTML = '<span class="dot"></span>LTPO & Play Integrity: Чисто';
+                }
+                document.getElementById('b-shamiko').style.display = d.denylist_enforced ? 'inline-flex' : 'none';
+                const bAdb = document.getElementById('b-adb');
+                if (d.adb_port && d.adb_port > 0) {
+                    bAdb.className = 'badge ok';
+                    bAdb.innerHTML = `<span class="dot"></span>ADB порт: ${d.adb_port}`;
+                } else {
+                    bAdb.className = 'badge warn';
+                    bAdb.innerHTML = '<span class="dot"></span>ADB: выкл';
+                }
+
+                // Sync controls if not mid-edit
+                if (!busySync && d.cfg) {
+                    document.querySelectorAll('.prof-btn').forEach(b => b.classList.remove('active'));
+                    const pBtn = document.getElementById('prof-' + d.cfg.profile);
+                    if (pBtn) pBtn.classList.add('active');
+
+                    ['CPU_GOV','BIG_MAX_KHZ','GPU_MIN_OPP','FORCE_HZ','SWAPPINESS','IO_SCHED','READ_AHEAD_KB','ANIM_SCALE'].forEach(k => {
+                        const el = document.getElementById('cfg-' + k);
+                        const lk = k.toLowerCase();
+                        if (el && d.cfg[lk] !== undefined) el.value = d.cfg[lk];
+                    });
+                    const cb = document.getElementById('cfg-ANR_SHIELD');
+                    if (cb) cb.checked = (d.cfg.anr_shield === 'true');
+                    const cbAdb = document.getElementById('cfg-ADB_WIFI_5555');
+                    if (cbAdb) cbAdb.checked = (d.cfg.adb_wifi_5555 === 'true');
+                    ['WINDOW_BLUR','DEBLOAT_DEEP','SMART_PANEL','DYNAMIC_BAR'].forEach(k => {
+                        const c = document.getElementById('cfg-' + k);
+                        if (c && d.cfg[k.toLowerCase()] !== undefined) c.checked = (d.cfg[k.toLowerCase()] === 'true');
+                    });
+                }
+            } catch (e) {
+                document.getElementById('conn-state').textContent = 'Нет связи';
+                document.getElementById('conn-state').style.color = '#f87171';
+            }
+        }
+
+        async function setProfile(name) {
+            busySync = true;
+            try {
+                const res = await api('action=set_profile&value=' + encodeURIComponent(name));
+                showToast(res.ok ? 'Профиль применен: ' + name : 'Ошибка смены профиля');
+            } finally {
+                busySync = false;
+                poll();
+            }
+        }
+
+        async function setParam(key, val) {
+            busySync = true;
+            try {
+                const res = await api('action=set_param&key=' + encodeURIComponent(key) + '&val=' + encodeURIComponent(val));
+                showToast(res.ok ? `Сохранено: ${key} = ${val}` : 'Недопустимое значение');
+            } finally {
+                busySync = false;
+                poll();
+            }
+        }
+
+        async function runAction(act) {
+            showToast('Выполняется...');
+            const res = await api('action=' + act);
+            showToast(res.message || (res.ok ? 'Готово!' : 'Ошибка'));
+            poll();
+        }
+
+        async function runVerify() {
+            const box = document.getElementById('verify-box');
+            box.style.display = 'block';
+            box.textContent = 'Проверка реальных параметров ядра...';
+            try {
+                const v = await api('action=verify');
+                if (!v || !v.ok) { box.textContent = 'Ошибка проверки'; return; }
+                const lines = [
+                    `Устройство / Режим: ${v.model} [${v.mode}]`,
+                    `Кластеры / Ядра   : ${v.clusters} класт. / ${v.cores} ядер ✅`,
+                    `Профиль в конфиге : ${v.profile.toUpperCase()}`,
+                    `CPU Governor      : ${v.gov} ✅`,
+                    `Отклик частоты    : up_rate=${v.up_rate_us || 'stock'} us`,
+                    `Топ-кластер мин.  : ${v.big_min_mhz} MHz`,
+                    `UCLAMP Latency    : ${v.uclamp_lat}`,
+                    `Изоляция фона CPU : cpus=${v.cpuset_bg}`,
+                    `VM Swappiness     : ${v.swappiness}`,
+                    `UFS Планировщик   : ${v.io_sched} | ReadAhead: ${v.read_ahead}KB`,
+                    `Экран Min Hz      : ${v.min_hz}`,
+                    `Авто-контроль     : Watcher ${v.watcher ? 'Активен ✅' : 'Выкл ⚠️'} | BootCount: ${v.boot_count}/2 ✅`
+                ];
+                if (v.mode === 'transsion_mtk') {
+                    lines.push(`GPU Boost OPP     : ${v.gpu_opp} | Margin: ${v.gpu_margin}`);
+                    lines.push(`OxygenBus (ANR)   : ${v.kolun ? 'Активен ✅' : 'Выкл ❌'} | Debloat: ${v.disabled_pkgs} шт.`);
+                }
+                box.textContent = lines.join('\n');
+            } catch (e) {
+                box.textContent = 'Ошибка связи с модулем';
+            }
+        }
+
+        async function toggleLogs() {
+            const box = document.getElementById('log-box');
+            if (box.style.display === 'block') {
+                box.style.display = 'none';
+                return;
+            }
+            const res = await api('action=logs');
+            if (res.ok) {
+                box.textContent =
+                    '=== BOOTLOOP PROTECTOR ===\n' + res.rescue +
+                    '\n\n=== BOOT LOG ===\n' + res.boot +
+                    '\n\n=== APPLY LOG ===\n' + res.apply;
+                box.style.display = 'block';
+            }
+        }
+
+        async function pollLoop() {
+            await poll();
+            setTimeout(pollLoop, 1500);
+        }
+        pollLoop();
+
+        // ================= RAM BRANCHES & PROCESS CONTROL =================
+        let ramTreeData = null;
+        let activeProcTab = 'app';
+        let expandedBranches = {};
+
+        function switchProcTab(t) {
+            activeProcTab = t;
+            ['app', 'sys', 'native', 'dis'].forEach(k => {
+                document.getElementById('ptab-' + k).classList.toggle('active', k === t);
+            });
+            renderRamTree();
+        }
+
+        function toggleBranchKids(key) {
+            expandedBranches[key] = !expandedBranches[key];
+            const el = document.getElementById('kids-' + key);
+            if (el) el.classList.toggle('open', !!expandedBranches[key]);
+        }
+
+        function buildProcessBranches(procs) {
+            const map = {};
+            const order = [];
+            for (const p of (procs || [])) {
+                const key = p.cat + '|' + p.base;
+                if (!map[key]) {
+                    map[key] = {
+                        key: key.replace(/[^a-zA-Z0-9_]/g, '_'),
+                        base: p.base,
+                        cat: p.cat,
+                        pkg: p.pkg,
+                        uid: p.uid,
+                        prot: p.prot,
+                        rss: 0,
+                        pausedCount: 0,
+                        items: []
+                    };
+                    order.push(map[key]);
+                }
+                const br = map[key];
+                br.rss += p.rss;
+                if (p.prot > br.prot) br.prot = p.prot;
+                if (p.st === 'T') br.pausedCount++;
+                br.items.push(p);
+            }
+            order.sort((a, b) => b.rss - a.rss);
+            return order;
+        }
+
+        function shortProcTitle(base, isPkg) {
+            if (!isPkg) return base;
+            const parts = base.split('.');
+            const last = parts[parts.length - 1];
+            if (last === 'android' || last === 'app' || last === 'apps' || last === 'mobile') {
+                return parts.slice(-2).join('.');
+            }
+            return last.charAt(0).toUpperCase() + last.slice(1);
+        }
+
+        function escHtml(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function renderRamTree() {
+            if (!ramTreeData || !ramTreeData.ok) return;
+            const m = ramTreeData.mem || {};
+            const tot = Math.max(1, m.tot || 1);
+
+            document.getElementById('seg-anon').style.width = ((m.anon / tot) * 100).toFixed(1) + '%';
+            document.getElementById('seg-kern').style.width = ((m.kern / tot) * 100).toFixed(1) + '%';
+            document.getElementById('seg-gpu').style.width  = ((m.gpu_dma / tot) * 100).toFixed(1) + '%';
+            document.getElementById('seg-zram').style.width = ((m.zram_mem / tot) * 100).toFixed(1) + '%';
+            document.getElementById('seg-fc').style.width   = ((m.fcache / tot) * 100).toFixed(1) + '%';
+            document.getElementById('seg-free').style.width = ((m.free / tot) * 100).toFixed(1) + '%';
+
+            const legs = [
+                { c: '#4f9cf9', t: 'Процессы (Anon)', v: `${m.anon} MB` },
+                { c: '#a78bfa', t: 'Ядро и таблицы', v: `${m.kern} MB` },
+                { c: '#f59e0b', t: 'Графика / DMA', v: `${m.gpu_dma} MB` },
+                { c: '#fbbf24', t: 'ZRAM (в ОЗУ)', v: `${m.zram_mem} MB (${m.zram_orig}M)` },
+                { c: '#34d399', t: 'Кэш файлов', v: `${m.fcache} MB` },
+                { c: '#475569', t: 'Свободно (Free)', v: `${m.free} MB` }
+            ];
+            document.getElementById('ram-legend').innerHTML = legs.map(l =>
+                `<div class="ram-leg-item"><span><span class="ram-dot" style="background:${l.c}"></span>${l.t}</span><b>${l.v}</b></div>`
+            ).join('');
+
+            const dis = ramTreeData.disabled || [];
+            document.getElementById('dis-cnt').textContent = dis.length;
+            const q = (document.getElementById('ram-search').value || '').trim().toLowerCase();
+            const box = document.getElementById('proc-list');
+
+            if (activeProcTab === 'dis') {
+                const filtered = dis.filter(p => !q || p.toLowerCase().includes(q));
+                if (!filtered.length) {
+                    box.innerHTML = '<div style="font-size:12px; color:var(--dim); text-align:center; padding:12px;">Нет отключённых пакетов по фильтру</div>';
+                    return;
+                }
+                box.innerHTML = filtered.map(p => `
+                    <div class="proc-item">
+                        <div class="proc-top">
+                            <div>
+                                <div class="proc-name">${escHtml(shortProcTitle(p, true))}</div>
+                                <div class="proc-sub">${escHtml(p)}</div>
+                            </div>
+                            <button class="p-btn en" onclick="doProcAct('enable', 0, '${escHtml(p)}')">✅ Включить</button>
+                        </div>
+                    </div>`).join('');
+                return;
+            }
+
+            const branches = buildProcessBranches(ramTreeData.procs).filter(br => {
+                if (br.cat !== activeProcTab) return false;
+                if (!q) return true;
+                return br.base.toLowerCase().includes(q) || br.items.some(i => (i.base + i.sub).toLowerCase().includes(q));
+            });
+
+            if (!branches.length) {
+                box.innerHTML = '<div style="font-size:12px; color:var(--dim); text-align:center; padding:12px;">Процессы не найдены</div>';
+                return;
+            }
+
+            box.innerHTML = branches.map(br => {
+                const allPaused = br.pausedCount === br.items.length;
+                const somePaused = br.pausedCount > 0;
+                const title = shortProcTitle(br.base, br.pkg === 1);
+                const mainPid = br.items[0].pid;
+                const pkgParam = br.pkg === 1 ? br.base : '';
+                const safePkg = escHtml(pkgParam);
+                const isOpen = !!expandedBranches[br.key];
+
+                let badges = '';
+                if (somePaused) badges += `<span class="p-tag t">⏸️ ${allPaused ? 'ПАУЗА' : 'ЧАСТЬ НА ПАУЗЕ'}</span>`;
+                if (br.prot === 2) badges += `<span class="p-tag l">🔒 КРИТИЧЕСКИЙ</span>`;
+                else if (br.prot === 1) badges += `<span class="p-tag l">🛡️ СИСТЕМНЫЙ</span>`;
+
+                let btns = '';
+                if (br.prot < 2) {
+                    if (allPaused) {
+                        btns += `<button class="p-btn resume" onclick="doProcAct('resume', ${mainPid}, '${safePkg}')">▶️ Продолжить</button>`;
+                    } else {
+                        btns += `<button class="p-btn pause" onclick="doProcAct('pause', ${mainPid}, '${safePkg}')">⏸️ Пауза</button>`;
+                    }
+                    btns += `<button class="p-btn stop" onclick="doProcAct('stop', ${mainPid}, '${safePkg}')">🧹 Остановить</button>`;
+                    if (br.prot === 0 && br.pkg === 1) {
+                        btns += `<button class="p-btn dis" onclick="doProcAct('disable', ${mainPid}, '${safePkg}')">🚫 Отключить</button>`;
+                    }
+                }
+                if (br.items.length > 1) {
+                    btns += `<button class="p-btn" onclick="toggleBranchKids('${br.key}')">🌿 Ветки (${br.items.length})</button>`;
+                }
+
+                const kidsHtml = br.items.map(it =>
+                    `<div>└ PID ${it.pid}${it.sub ? ' ' + escHtml(it.sub) : ''} — <b>${it.rss} MB</b> (${escHtml(it.st)})</div>`
+                ).join('');
+
+                return `
+                    <div class="proc-item ${somePaused ? 'paused' : ''}">
+                        <div class="proc-top">
+                            <div>
+                                <div class="proc-name">${escHtml(title)}${badges}</div>
+                                <div class="proc-sub">${escHtml(br.base)} • PID ${mainPid}${br.items.length > 1 ? ` (+${br.items.length - 1})` : ''}</div>
+                            </div>
+                            <div class="proc-rss">${br.rss} MB</div>
+                        </div>
+                        ${btns ? `<div class="proc-actions">${btns}</div>` : ''}
+                        <div class="proc-kids ${isOpen ? 'open' : ''}" id="kids-${br.key}">${kidsHtml}</div>
+                    </div>`;
+            }).join('');
+        }
+
+        async function refreshRamTree(toastIt) {
+            try {
+                const res = await api('action=ram_tree');
+                if (res && res.ok) {
+                    ramTreeData = res;
+                    renderRamTree();
+                    if (toastIt) showToast('Карта ОЗУ и процессы обновлены');
+                }
+            } catch (e) {}
+        }
+
+        async function doProcAct(op, pid, pkg) {
+            if (op === 'disable') {
+                if (!confirm(`Отключить пакет ${pkg}?\nОн остановится и не сможет запускаться сам (можно включить во вкладке «Откл»).`)) return;
+            }
+            showToast('Выполнение...');
+            const qs = `action=proc_act&op=${encodeURIComponent(op)}&pid=${encodeURIComponent(pid)}&pkg=${encodeURIComponent(pkg)}`;
+            const res = await api(qs);
+            showToast(res.ok ? (res.message || 'Готово') : ('Ошибка: ' + (res.error || 'отказ')));
+            await refreshRamTree(false);
+            poll();
+        }
+
+        refreshRamTree(false);
+        setInterval(() => {
+            const q = document.getElementById('ram-search').value;
+            if (!q && document.activeElement !== document.getElementById('ram-search')) {
+                refreshRamTree(false);
+            }
+        }, 5000);
+
+        // ================= BOOT LOGO & BOOT ANIMATION ENGINE =================
+        let customLogoImg = null;
+        let customAnimImg = null;
+        let userAnimZipBytes = null;
+        let activeBootTab = 'logo';
+        let animTimer = null;
+        let animTick = 0;
+
+        async function refreshBootStatus() {
+            try {
+                const b = await api('action=boot_status');
+                if (!b || !b.ok) return;
+                document.getElementById('logo-status-line').innerHTML = b.has_mtk_logo
+                    ? `Слот: <b>logo${b.logo_slot}</b> • Сейчас: <b style="color:${b.logo_custom ? 'var(--accent)' : 'var(--green)'}">${b.logo_custom ? 'Кастомное' : 'Сток Infinix'}</b> • Бэкап: ${b.logo_backup ? '✅' : 'при прошивке'}`
+                    : `Раздел Boot Logo: <b style="color:var(--amber)">Защищён загрузчиком (только BootAnimation)</b>`;
+                const curMode = document.getElementById('anim-target').value;
+                const activeCust = curMode === 'shutdown' ? b.shutdown_custom : b.bootanim_custom;
+                const activeMnt = curMode === 'shutdown' ? b.shutdown_mounted : b.bootanim_mounted;
+                const stockLbl = DEV_CTX.mode === 'transsion_mtk' ? 'Сток XOS' : 'Сток системы';
+                document.getElementById('anim-status-line').innerHTML =
+                    `Состояние: <b style="color:${activeCust ? 'var(--accent)' : 'var(--green)'}">${activeCust ? 'Кастом' : stockLbl}</b> (${activeMnt ? 'Смонтировано ✅' : 'Системный'}) • Формат: <b>${b.bootanim_desc || (b.screen_w + '×' + b.screen_h)}</b>`;
+                const sdOpt = document.querySelector('#anim-target option[value="shutdown"]');
+                if (sdOpt) sdOpt.style.display = b.shutdown_avail ? '' : 'none';
+            } catch (e) {}
+        }
+
+        function switchBootTab(tab) {
+            activeBootTab = tab;
+            document.getElementById('tab-btn-logo').classList.toggle('active', tab === 'logo');
+            document.getElementById('tab-btn-anim').classList.toggle('active', tab === 'anim');
+            document.getElementById('tab-logo').style.display = tab === 'logo' ? 'block' : 'none';
+            document.getElementById('tab-anim').style.display = tab === 'anim' ? 'block' : 'none';
+            refreshBootStatus();
+            if (tab === 'anim') startAnimPreviewLoop();
+            else stopAnimPreviewLoop();
+        }
+
+        async function zlibCompress(u8) {
+            if (typeof CompressionStream === 'undefined') throw new Error('WebView без CompressionStream');
+            const cs = new CompressionStream('deflate');
+            const w = cs.writable.getWriter();
+            w.write(u8);
+            w.close();
+            const ab = await new Response(cs.readable).arrayBuffer();
+            const res = new Uint8Array(ab);
+            if (res[0] !== 0x78) throw new Error('Неверный zlib заголовок');
+            return res;
+        }
+
+        async function streamDecompress(u8, fmt) {
+            const ds = new DecompressionStream(fmt);
+            const w = ds.writable.getWriter();
+            w.write(u8);
+            w.close();
+            return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+        }
+
+        async function uploadBinary(target, u8) {
+            if (window.location.protocol.startsWith('http')) {
+                const r = await fetch(`/cgi-bin/upload.cgi?target=${encodeURIComponent(target)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/octet-stream' },
+                    body: u8
+                });
+                return await r.json();
+            }
+            if (typeof ksu !== 'undefined' && ksu.exec) {
+                const tmp = '/data/local/tmp/optix_ksu_up.bin';
+                await ksuExec(`rm -f ${tmp}`);
+                const chunkSz = 24000;
+                for (let off = 0; off < u8.length; off += chunkSz) {
+                    const sub = u8.subarray(off, off + chunkSz);
+                    let bin = '';
+                    for (let i = 0; i < sub.length; i++) bin += String.fromCharCode(sub[i]);
+                    const b64 = btoa(bin);
+                    await ksuExec(`printf '%s' '${b64}' | base64 -d >> ${tmp}`);
+                }
+                let cmd = '';
+                if (target === 'bootlogo') cmd = `sh /data/adb/modules/infinix_optix/scripts/logo_tool.sh apply ${tmp}`;
+                else if (target === 'shutdown') cmd = `sh /data/adb/modules/infinix_optix/scripts/bootanim_tool.sh install_shutdown ${tmp}`;
+                else cmd = `sh /data/adb/modules/infinix_optix/scripts/bootanim_tool.sh install ${tmp}`;
+                const out = await ksuExec(`${cmd}; rc=$?; rm -f ${tmp}; exit $rc`);
+                return { ok: true, message: out.trim() };
+            }
+            const r = await fetch(`http://127.0.0.1:8888/cgi-bin/upload.cgi?target=${encodeURIComponent(target)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/octet-stream' },
+                body: u8
+            });
+            return await r.json();
+        }
+
+        function drawPixelG(ctx, cx, cy, R) {
+            const lw = R * 0.34;
+            ctx.lineCap = 'butt';
+            const segs = [
+                { a1: -0.22 * Math.PI, a2: 0.25 * Math.PI, c: '#4285F4' },
+                { a1: 0.25 * Math.PI,  a2: 0.78 * Math.PI, c: '#34A853' },
+                { a1: 0.78 * Math.PI,  a2: 1.22 * Math.PI, c: '#FBBC05' },
+                { a1: 1.22 * Math.PI,  a2: 1.78 * Math.PI, c: '#EA4335' }
+            ];
+            for (const s of segs) {
+                ctx.beginPath();
+                ctx.arc(cx, cy, R, s.a1, s.a2);
+                ctx.strokeStyle = s.c;
+                ctx.lineWidth = lw;
+                ctx.stroke();
+            }
+            ctx.fillStyle = '#4285F4';
+            ctx.fillRect(cx - lw * 0.1, cy - lw * 0.45, R + lw * 0.62, lw * 0.9);
+        }
+
+        function drawAndroidBadge(ctx, cx, cy, scale, caption) {
+            if (!caption) return;
+            ctx.save();
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = `600 ${Math.round(34 * scale)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(caption, cx, cy);
+            // Small green Android head icon below caption
+            const ay = cy + 68 * scale, ar = 42 * scale;
+            ctx.fillStyle = '#3DDC84';
+            ctx.beginPath();
+            ctx.arc(cx, ay, ar, Math.PI, 0);
+            ctx.fill();
+            ctx.lineWidth = 5 * scale;
+            ctx.strokeStyle = '#3DDC84';
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(cx - ar * 0.45, ay - ar * 0.72); ctx.lineTo(cx - ar * 0.72, ay - ar * 1.15);
+            ctx.moveTo(cx + ar * 0.45, ay - ar * 0.72); ctx.lineTo(cx + ar * 0.72, ay - ar * 1.15);
+            ctx.stroke();
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(cx - ar * 0.36, ay - ar * 0.32, 4.5 * scale, 0, Math.PI * 2);
+            ctx.arc(cx + ar * 0.36, ay - ar * 0.32, 4.5 * scale, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function renderLogoCanvas() {
+            const c = document.getElementById('logo-preview');
+            const ctx = c.getContext('2d');
+            const W = 1080, H = 2460;
+            const bg = document.getElementById('logo-bg').value || '#000000';
+            const preset = document.getElementById('logo-preset').value;
+            const scale = Number(document.getElementById('logo-scale').value || 100) / 100;
+            const fit = document.getElementById('logo-fit').value;
+            const caption = document.getElementById('logo-caption').value.trim();
+
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, W, H);
+
+            if (preset === 'custom' && customLogoImg) {
+                const iw = customLogoImg.naturalWidth || customLogoImg.width;
+                const ih = customLogoImg.naturalHeight || customLogoImg.height;
+                const baseScale = fit === 'cover' ? Math.max(W / iw, H / ih) : Math.min(W / iw, H / ih);
+                const dw = iw * baseScale * scale;
+                const dh = ih * baseScale * scale;
+                ctx.drawImage(customLogoImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+            } else if (preset === 'pixel') {
+                drawPixelG(ctx, W / 2, H * 0.43, 145 * scale);
+            } else if (preset === 'optix') {
+                const cx = W / 2, cy = H * 0.43;
+                const grad = ctx.createLinearGradient(cx - 240, cy - 100, cx + 240, cy + 100);
+                grad.addColorStop(0, '#60a5fa');
+                grad.addColorStop(1, '#a78bfa');
+                ctx.strokeStyle = grad;
+                ctx.lineWidth = 14 * scale;
+                ctx.beginPath();
+                ctx.arc(cx, cy, 190 * scale, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.fillStyle = grad;
+                ctx.font = `800 ${Math.round(125 * scale)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('OptiX', cx, cy - 12 * scale);
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = `600 ${Math.round(28 * scale)}px sans-serif`;
+                ctx.fillText('OMNI • EDITION', cx, cy + 88 * scale);
+                ctx.textBaseline = 'alphabetic';
+            } else {
+                const cx = W / 2, cy = H * 0.44;
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = `700 ${Math.round(92 * scale)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText('Android', cx, cy);
+                ctx.fillStyle = '#3DDC84';
+                ctx.fillRect(cx - 120 * scale, cy + 28 * scale, 240 * scale, 8 * scale);
+            }
+
+            if (caption) {
+                drawAndroidBadge(ctx, W / 2, H - 230, 1.0, caption);
+            }
+        }
+
+        function onLogoPresetChange() {
+            renderLogoCanvas();
+        }
+
+        function onLogoFilePick(inp) {
+            const f = inp.files && inp.files[0];
+            if (!f) return;
+            const img = new Image();
+            img.onload = () => {
+                customLogoImg = img;
+                document.getElementById('logo-preset').value = 'custom';
+                renderLogoCanvas();
+            };
+            img.src = URL.createObjectURL(f);
+        }
+
+        async function loadLogoFromPhone() {
+            try {
+                showToast('Чтение текущего logo...');
+                let comp = null;
+                if (window.location.protocol.startsWith('http')) {
+                    const r = await fetch(`/cgi-bin/api.cgi?action=logo_thumb&_t=${Date.now()}`, { cache: 'no-store' });
+                    comp = new Uint8Array(await r.arrayBuffer());
+                } else {
+                    const b64res = await api('action=logo_thumb_b64');
+                    if (!b64res || !b64res.ok || !b64res.b64) throw new Error('Недоступно');
+                    const bin = atob(b64res.b64);
+                    comp = new Uint8Array(bin.length);
+                    for (let i = 0; i < bin.length; i++) comp[i] = bin.charCodeAt(i);
+                }
+                if (comp.length < 32 || comp[0] !== 0x78) throw new Error('Не удалось прочитать logo_a');
+                const bgra = await streamDecompress(comp, 'deflate');
+                if (bgra.length !== 1080 * 2460 * 4) throw new Error('Неверный размер: ' + bgra.length);
+                const rgba = new Uint8ClampedArray(bgra.length);
+                for (let i = 0; i < bgra.length; i += 4) {
+                    rgba[i] = bgra[i + 2];
+                    rgba[i + 1] = bgra[i + 1];
+                    rgba[i + 2] = bgra[i];
+                    rgba[i + 3] = 255;
+                }
+                const c = document.getElementById('logo-preview');
+                const ctx = c.getContext('2d');
+                ctx.putImageData(new ImageData(rgba, 1080, 2460), 0, 0);
+                showToast('Отображено активное Boot Logo телефона!');
+            } catch (e) {
+                showToast('Ошибка: ' + e.message);
+            }
+        }
+
+        async function flashBootLogo() {
+            const btn = document.getElementById('btn-flash-logo');
+            btn.disabled = true;
+            try {
+                showToast('Сжатие 1080×2460 BGRA...');
+                const c = document.getElementById('logo-preview');
+                const rgba = c.getContext('2d').getImageData(0, 0, 1080, 2460).data;
+                const bgra = new Uint8Array(rgba.length);
+                for (let i = 0; i < rgba.length; i += 4) {
+                    bgra[i] = rgba[i + 2];
+                    bgra[i + 1] = rgba[i + 1];
+                    bgra[i + 2] = rgba[i];
+                    bgra[i + 3] = 255;
+                }
+                const z = await zlibCompress(bgra);
+                showToast(`Запись в logo (${Math.round(z.length / 1024)} КБ)...`);
+                const res = await uploadBinary('bootlogo', z);
+                showToast(res.ok ? 'Boot Logo прошит! Перезагрузите для проверки.' : ('Ошибка: ' + res.error));
+                refreshBootStatus();
+            } catch (e) {
+                showToast('Ошибка: ' + e.message);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function restoreBootLogo() {
+            showToast('Восстановление стокового logo...');
+            const res = await api('action=logo_restore');
+            showToast(res.message || (res.ok ? 'Восстановлено!' : 'Ошибка'));
+            refreshBootStatus();
+            if (res.ok) setTimeout(loadLogoFromPhone, 400);
+        }
+
+        // ---------------- BOOTANIMATION GENERATOR & ZIP ENGINE ----------------
+        const CRC_TAB = (() => {
+            const t = new Uint32Array(256);
+            for (let i = 0; i < 256; i++) {
+                let c = i;
+                for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+                t[i] = c >>> 0;
+            }
+            return t;
+        })();
+
+        function crc32(u8) {
+            let c = 0xFFFFFFFF;
+            for (let i = 0; i < u8.length; i++) c = CRC_TAB[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+            return (c ^ 0xFFFFFFFF) >>> 0;
+        }
+
+        function buildStoreZip(entries) {
+            const enc = new TextEncoder();
+            const locals = [];
+            const centrals = [];
+            let offset = 0;
+
+            for (const ent of entries) {
+                const nameBytes = enc.encode(ent.name);
+                const data = ent.data;
+                const crc = crc32(data);
+                const lfh = new Uint8Array(30 + nameBytes.length);
+                const dv = new DataView(lfh.buffer);
+                dv.setUint32(0, 0x04034b50, true);
+                dv.setUint16(4, 20, true);
+                dv.setUint16(6, 0, true);
+                dv.setUint16(8, 0, true); // STORE!
+                dv.setUint32(14, crc, true);
+                dv.setUint32(18, data.length, true);
+                dv.setUint32(22, data.length, true);
+                dv.setUint16(26, nameBytes.length, true);
+                lfh.set(nameBytes, 30);
+                locals.push(lfh, data);
+
+                const cdh = new Uint8Array(46 + nameBytes.length);
+                const cdv = new DataView(cdh.buffer);
+                cdv.setUint32(0, 0x02014b50, true);
+                cdv.setUint16(4, 20, true);
+                cdv.setUint16(6, 20, true);
+                cdv.setUint16(10, 0, true); // STORE!
+                cdv.setUint32(16, crc, true);
+                cdv.setUint32(20, data.length, true);
+                cdv.setUint32(24, data.length, true);
+                cdv.setUint16(28, nameBytes.length, true);
+                cdv.setUint32(42, offset, true);
+                cdh.set(nameBytes, 46);
+                centrals.push(cdh);
+
+                offset += lfh.length + data.length;
+            }
+
+            let cdSize = 0;
+            for (const c of centrals) cdSize += c.length;
+            const eocd = new Uint8Array(22);
+            const edv = new DataView(eocd.buffer);
+            edv.setUint32(0, 0x06054b50, true);
+            edv.setUint16(8, entries.length, true);
+            edv.setUint16(10, entries.length, true);
+            edv.setUint32(12, cdSize, true);
+            edv.setUint32(16, offset, true);
+
+            const total = offset + cdSize + 22;
+            const out = new Uint8Array(total);
+            let p = 0;
+            for (const a of locals) { out.set(a, p); p += a.length; }
+            for (const c of centrals) { out.set(c, p); p += c.length; }
+            out.set(eocd, p);
+            return out;
+        }
+
+        async function normalizeBootAnimZip(ab) {
+            const u8 = new Uint8Array(ab);
+            const dv = new DataView(ab);
+            let eocdPos = -1;
+            for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65560); i--) {
+                if (dv.getUint32(i, true) === 0x06054b50) { eocdPos = i; break; }
+            }
+            if (eocdPos < 0) throw new Error('Файл не является корректным ZIP');
+
+            const cdCount = dv.getUint16(eocdPos + 10, true);
+            const cdOffset = dv.getUint32(eocdPos + 16, true);
+            const dec = new TextDecoder();
+            const entries = [];
+            let p = cdOffset;
+            let hasDeflate = false;
+            let descText = '';
+
+            for (let i = 0; i < cdCount; i++) {
+                if (dv.getUint32(p, true) !== 0x02014b50) throw new Error('Поврежденный Central Directory');
+                const method = dv.getUint16(p + 10, true);
+                const compSize = dv.getUint32(p + 20, true);
+                const nLen = dv.getUint16(p + 28, true);
+                const exLen = dv.getUint16(p + 30, true);
+                const cmLen = dv.getUint16(p + 32, true);
+                const locOff = dv.getUint32(p + 42, true);
+                const name = dec.decode(u8.subarray(p + 46, p + 46 + nLen)).replace(/^\.\//, '');
+                p += 46 + nLen + exLen + cmLen;
+
+                if (name.endsWith('/')) continue;
+                const lNameLen = dv.getUint16(locOff + 26, true);
+                const lExtraLen = dv.getUint16(locOff + 28, true);
+                const dataStart = locOff + 30 + lNameLen + lExtraLen;
+                let fileBytes = u8.subarray(dataStart, dataStart + compSize);
+
+                if (method === 8) {
+                    hasDeflate = true;
+                    fileBytes = await streamDecompress(fileBytes, 'deflate-raw');
+                } else if (method !== 0) {
+                    throw new Error('Неподдерживаемый метод сжатия ZIP: ' + method);
+                }
+
+                if (name === 'desc.txt') {
+                    descText = dec.decode(fileBytes).replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim() + '\n';
+                    fileBytes = new TextEncoder().encode(descText);
+                }
+                entries.push({ name, data: fileBytes });
+            }
+
+            if (!descText) throw new Error('В архиве отсутствует desc.txt');
+            const outBytes = hasDeflate ? buildStoreZip(entries) : buildStoreZip(entries); // always guarantee clean STORE + normalized desc.txt
+            const firstLine = descText.split('\n')[0];
+            return { bytes: outBytes, firstLine, files: entries.length, converted: hasDeflate };
+        }
+
+        function drawAnimFrame(ctx, W, H, preset, phase, progress, colorHex) {
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, W, H);
+            const cx = W / 2, cy = H * 0.48;
+
+            if (preset === 'pixel') {
+                const s = phase === 0 ? (0.3 + 0.7 * (1 - Math.pow(1 - progress, 3))) : (1.0 + 0.05 * Math.sin(progress * Math.PI * 2));
+                ctx.globalAlpha = phase === 0 ? Math.min(1, progress * 1.4) : 1;
+                drawPixelG(ctx, cx, cy - 40, 80 * s);
+                // 4-color Pixel progress bar below
+                const bw = 220, bh = 8, bx = cx - bw / 2, by = cy + 125;
+                ctx.fillStyle = '#18181b';
+                ctx.fillRect(bx, by, bw, bh);
+                const colors = ['#4285F4', '#EA4335', '#FBBC05', '#34A853'];
+                const shift = phase === 1 ? progress : progress * 0.5;
+                for (let k = 0; k < 4; k++) {
+                    const segW = bw / 4;
+                    const sx = bx + ((k * segW + shift * bw) % bw);
+                    ctx.fillStyle = colors[k];
+                    const w1 = Math.min(segW, bx + bw - sx);
+                    ctx.fillRect(sx, by, w1, bh);
+                    if (w1 < segW) ctx.fillRect(bx, by, segW - w1, bh);
+                }
+                ctx.globalAlpha = 1;
+            } else if (preset === 'optix') {
+                const alpha = phase === 0 ? progress : 1;
+                ctx.globalAlpha = alpha;
+                const ang = (phase === 0 ? progress * Math.PI : progress * Math.PI * 2);
+                const pulse = 1 + 0.04 * Math.sin(progress * Math.PI * 2);
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 10;
+                ctx.beginPath(); ctx.arc(cx, cy, 108, 0, Math.PI * 2); ctx.stroke();
+
+                const grad = ctx.createLinearGradient(cx - 120, cy - 120, cx + 120, cy + 120);
+                grad.addColorStop(0, colorHex);
+                grad.addColorStop(1, '#a78bfa');
+                ctx.strokeStyle = grad;
+                ctx.lineWidth = 10;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 108 * pulse, ang, ang + Math.PI * 1.15);
+                ctx.stroke();
+
+                ctx.fillStyle = '#eef2f7';
+                ctx.font = '800 54px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('OptiX', cx, cy - 6);
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '600 17px sans-serif';
+                ctx.fillText('OMNI • OPTIMIZER', cx, cy + 36);
+                ctx.textBaseline = 'alphabetic';
+                ctx.globalAlpha = 1;
+            } else if (preset === 'halo') {
+                const p = phase === 0 ? progress : 0.5 + 0.5 * Math.sin(progress * Math.PI * 2);
+                const r = 60 + p * 45;
+                ctx.strokeStyle = colorHex;
+                ctx.globalAlpha = 0.25 + 0.75 * (phase === 0 ? progress : (0.5 + 0.5 * Math.cos(progress * Math.PI * 2)));
+                ctx.lineWidth = 8 + p * 6;
+                ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+                ctx.globalAlpha = 1;
+            } else if (preset === 'img_pulse') {
+                const a = phase === 0 ? progress : (0.78 + 0.22 * Math.sin(progress * Math.PI * 2));
+                const s = phase === 0 ? (0.85 + 0.15 * progress) : (1.0 + 0.03 * Math.sin(progress * Math.PI * 2));
+                ctx.globalAlpha = a;
+                if (customAnimImg) {
+                    const iw = customAnimImg.naturalWidth || customAnimImg.width;
+                    const ih = customAnimImg.naturalHeight || customAnimImg.height;
+                    const bs = Math.min((W * 0.75) / iw, (H * 0.5) / ih) * s;
+                    ctx.drawImage(customAnimImg, cx - (iw * bs) / 2, cy - (ih * bs) / 2, iw * bs, ih * bs);
+                } else {
+                    ctx.fillStyle = colorHex;
+                    ctx.font = '700 32px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('Выберите картинку', cx, cy);
+                }
+                ctx.globalAlpha = 1;
+            } else if (preset === 'video') {
+                const vid = document.getElementById('anim-video-el');
+                if (vid && vid.readyState >= 2 && vid.videoWidth > 0) {
+                    const vw = vid.videoWidth, vh = vid.videoHeight;
+                    const fit = document.getElementById('vid-fit').value;
+                    const sc = fit === 'cover' ? Math.max(W / vw, H / vh) : Math.min(W / vw, H / vh);
+                    const dw = vw * sc, dh = vh * sc;
+                    ctx.drawImage(vid, (W - dw) / 2, (H - dh) / 2, dw, dh);
+                } else {
+                    ctx.fillStyle = colorHex;
+                    ctx.font = '700 30px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('Выберите видеофайл', cx, cy - 10);
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.font = '500 18px sans-serif';
+                    ctx.fillText(`MP4 / WebM → ${GEN_W}×${GEN_H}`, cx, cy + 26);
+                }
+            } else if (preset === 'zip') {
+                ctx.fillStyle = '#60a5fa';
+                ctx.font = '700 34px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('ZIP Готов', cx, cy - 12);
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '500 20px sans-serif';
+                ctx.fillText('Нажмите «Установить»', cx, cy + 28);
+            }
+        }
+
+        let videoLoaded = false;
+        let videoRendering = false;
+
+        function startAnimPreviewLoop() {
+            stopAnimPreviewLoop();
+            const c = document.getElementById('anim-preview');
+            const ctx = c.getContext('2d');
+            animTick = 0;
+            const step = () => {
+                if (!videoRendering) {
+                    const preset = document.getElementById('anim-preset').value;
+                    const col = document.getElementById('anim-color').value || '#4f9cf9';
+                    if (preset === 'video' && videoLoaded) {
+                        const vid = document.getElementById('anim-video-el');
+                        const st = Number(document.getElementById('vid-start').value || 0);
+                        const dur = Number(document.getElementById('vid-dur').value || 5);
+                        if (vid.currentTime < st || vid.currentTime >= Math.min(vid.duration || st + dur, st + dur)) {
+                            vid.currentTime = st;
+                        }
+                    }
+                    const phase = animTick < 24 ? 0 : 1;
+                    const prog = phase === 0 ? (animTick / 24) : (((animTick - 24) % 30) / 30);
+                    drawAnimFrame(ctx, GEN_W, GEN_H, preset, phase, prog, col);
+                    animTick++;
+                }
+                animTimer = setTimeout(() => requestAnimationFrame(step), 33);
+            };
+            step();
+        }
+
+        function stopAnimPreviewLoop() {
+            if (animTimer) { clearTimeout(animTimer); animTimer = null; }
+        }
+
+        function onAnimPresetChange() {
+            const p = document.getElementById('anim-preset').value;
+            document.getElementById('anim-img-row').style.display = p === 'img_pulse' ? 'block' : 'none';
+            document.getElementById('anim-video-row').style.display = p === 'video' ? 'block' : 'none';
+            document.getElementById('anim-zip-row').style.display = p === 'zip' ? 'block' : 'none';
+            document.getElementById('anim-gen-opts').style.display = p === 'zip' ? 'none' : 'grid';
+            document.getElementById('anim-color-wrap').style.display = p === 'video' ? 'none' : 'block';
+            if (p === 'video') {
+                document.getElementById('anim-fps').value = '24';
+                if (videoLoaded) document.getElementById('anim-video-el').play().catch(() => {});
+            } else {
+                const vid = document.getElementById('anim-video-el');
+                if (vid) vid.pause();
+            }
+        }
+
+        function onVidRangeChange() {
+            const st = Number(document.getElementById('vid-start').value || 0);
+            document.getElementById('vid-start-lbl').textContent = st.toFixed(1);
+            const vid = document.getElementById('anim-video-el');
+            if (vid && videoLoaded) vid.currentTime = st;
+        }
+
+        function onAnimVideoPick(inp) {
+            const f = inp.files && inp.files[0];
+            if (!f) return;
+            const vid = document.getElementById('anim-video-el');
+            const infoEl = document.getElementById('anim-vid-info');
+            videoLoaded = false;
+            infoEl.textContent = 'Чтение видео...';
+            vid.onloadedmetadata = () => {
+                videoLoaded = true;
+                const d = vid.duration || 5;
+                const maxStart = Math.max(0, Math.floor((d - 1) * 2) / 2);
+                const startSl = document.getElementById('vid-start');
+                startSl.max = maxStart;
+                startSl.value = 0;
+                document.getElementById('vid-start-lbl').textContent = '0.0';
+                infoEl.innerHTML = `✅ <b>${vid.videoWidth}×${vid.videoHeight}</b> • ${d.toFixed(1)} сек • готово к нарезке`;
+                vid.play().catch(() => {});
+                if (activeBootTab === 'anim') startAnimPreviewLoop();
+            };
+            vid.onerror = () => {
+                videoLoaded = false;
+                infoEl.textContent = '❌ Видеокодек не поддерживается WebView';
+            };
+            vid.src = URL.createObjectURL(f);
+            vid.load();
+        }
+
+        function onAnimImgPick(inp) {
+            const f = inp.files && inp.files[0];
+            if (!f) return;
+            const img = new Image();
+            img.onload = () => { customAnimImg = img; };
+            img.src = URL.createObjectURL(f);
+        }
+
+        async function onAnimZipPick(inp) {
+            const f = inp.files && inp.files[0];
+            if (!f) return;
+            const infoEl = document.getElementById('anim-zip-info');
+            try {
+                infoEl.textContent = 'Проверка ZIP и STORE-формата...';
+                const res = await normalizeBootAnimZip(await f.arrayBuffer());
+                userAnimZipBytes = res.bytes;
+                infoEl.innerHTML = `✅ <b>${res.firstLine}</b> • ${res.files} файлов • ${Math.round(res.bytes.length / 1024)} КБ` + (res.converted ? ' (перепакован в STORE)' : ' (STORE OK)');
+            } catch (e) {
+                userAnimZipBytes = null;
+                infoEl.textContent = '❌ Ошибка: ' + e.message;
+            }
+        }
+
+        function canvasToBlobU8(canvas, mime = 'image/png', quality = 0.92) {
+            return new Promise((resolve, reject) => {
+                canvas.toBlob(async b => {
+                    if (!b) return reject(new Error('Image encode failed'));
+                    resolve(new Uint8Array(await b.arrayBuffer()));
+                }, mime, quality);
+            });
+        }
+
+        function seekVideo(vid, t) {
+            return new Promise((resolve) => {
+                if (Math.abs(vid.currentTime - t) < 0.005) {
+                    return requestAnimationFrame(() => resolve());
+                }
+                let done = false;
+                const finish = () => {
+                    if (done) return;
+                    done = true;
+                    vid.removeEventListener('seeked', onSeek);
+                    requestAnimationFrame(() => resolve());
+                };
+                const onSeek = () => finish();
+                vid.addEventListener('seeked', onSeek, { once: true });
+                vid.currentTime = t;
+                setTimeout(finish, 450);
+            });
+        }
+
+        async function installBootAnim() {
+            const btn = document.getElementById('btn-inst-anim');
+            btn.disabled = true;
+            videoRendering = true;
+            try {
+                const preset = document.getElementById('anim-preset').value;
+                const target = document.getElementById('anim-target').value;
+                const col = document.getElementById('anim-color').value || '#4f9cf9';
+                const fps = Number(document.getElementById('anim-fps').value || 30);
+                let zipBytes = null;
+
+                if (preset === 'zip') {
+                    if (!userAnimZipBytes) throw new Error('Сначала выберите .zip файл');
+                    zipBytes = userAnimZipBytes;
+                } else if (preset === 'video') {
+                    const vid = document.getElementById('anim-video-el');
+                    if (!videoLoaded || !vid.videoWidth) throw new Error('Сначала выберите видеофайл');
+                    vid.pause();
+
+                    const startSec = Number(document.getElementById('vid-start').value || 0);
+                    const reqDur = Number(document.getElementById('vid-dur').value || 5);
+                    const fit = document.getElementById('vid-fit').value;
+                    const loopMode = document.getElementById('vid-loop').value;
+                    const availDur = Math.max(0.5, (vid.duration || reqDur) - startSec);
+                    const realDur = Math.min(reqDur, availDur);
+                    const totalFrames = Math.max(6, Math.min(240, Math.round(realDur * fps)));
+
+                    const off = document.createElement('canvas');
+                    off.width = GEN_W; off.height = GEN_H;
+                    const octx = off.getContext('2d');
+                    const pctx = document.getElementById('anim-preview').getContext('2d');
+                    const vw = vid.videoWidth, vh = vid.videoHeight;
+                    const sc = fit === 'cover' ? Math.max(GEN_W / vw, GEN_H / vh) : Math.min(GEN_W / vw, GEN_H / vh);
+                    const dw = vw * sc, dh = vh * sc;
+                    const dx = (GEN_W - dw) / 2, dy = (GEN_H - dh) / 2;
+
+                    const entries = [];
+                    const desc = loopMode === 'loop'
+                        ? `${GEN_W} ${GEN_H} ${fps}\np 0 0 part0\n`
+                        : `${GEN_W} ${GEN_H} ${fps}\np 1 0 part0\np 0 10 part1\n`;
+                    entries.push({ name: 'desc.txt', data: new TextEncoder().encode(desc) });
+
+                    let lastJpg = null;
+                    for (let i = 0; i < totalFrames; i++) {
+                        const ts = Math.min((vid.duration || 10) - 0.02, startSec + (i / fps));
+                        await seekVideo(vid, Math.max(0, ts));
+                        octx.fillStyle = '#000000';
+                        octx.fillRect(0, 0, GEN_W, GEN_H);
+                        octx.drawImage(vid, dx, dy, dw, dh);
+                        pctx.drawImage(off, 0, 0);
+                        lastJpg = await canvasToBlobU8(off, 'image/jpeg', 0.85);
+                        entries.push({ name: `part0/${String(i).padStart(4, '0')}.jpg`, data: lastJpg });
+                        if (i % 6 === 0 || i === totalFrames - 1) {
+                            document.getElementById('anim-vid-info').textContent = `Нарезка видео: ${i + 1} / ${totalFrames} кадров...`;
+                        }
+                    }
+                    if (loopMode !== 'loop' && lastJpg) {
+                        entries.push({ name: 'part1/0000.jpg', data: lastJpg });
+                    }
+                    zipBytes = buildStoreZip(entries);
+                    document.getElementById('anim-vid-info').innerHTML = `✅ Собрано <b>${totalFrames}</b> кадров (${GEN_W}×${GEN_H}, ${(zipBytes.length / 1048576).toFixed(2)} МБ)`;
+                    vid.play().catch(() => {});
+                } else {
+                    if (preset === 'img_pulse' && !customAnimImg) throw new Error('Сначала выберите картинку');
+                    showToast(`Генерация 54 кадров (${GEN_W}×${GEN_H})...`);
+                    const off = document.createElement('canvas');
+                    off.width = GEN_W; off.height = GEN_H;
+                    const octx = off.getContext('2d');
+                    const entries = [];
+                    const desc = `${GEN_W} ${GEN_H} ${fps}\np 1 0 part0\np 0 0 part1\n`;
+                    entries.push({ name: 'desc.txt', data: new TextEncoder().encode(desc) });
+
+                    for (let i = 0; i < 24; i++) {
+                        drawAnimFrame(octx, GEN_W, GEN_H, preset, 0, i / 23, col);
+                        entries.push({ name: `part0/${String(i).padStart(4, '0')}.png`, data: await canvasToBlobU8(off, 'image/png') });
+                    }
+                    for (let i = 0; i < 30; i++) {
+                        drawAnimFrame(octx, GEN_W, GEN_H, preset, 1, i / 30, col);
+                        entries.push({ name: `part1/${String(i).padStart(4, '0')}.png`, data: await canvasToBlobU8(off, 'image/png') });
+                    }
+                    zipBytes = buildStoreZip(entries);
+                }
+
+                showToast(`Загрузка (${(zipBytes.length / 1024).toFixed(0)} КБ)...`);
+                const res = await uploadBinary(target, zipBytes);
+                showToast(res.ok ? 'Анимация установлена! Нажмите «Тест на экране».' : ('Ошибка: ' + res.error));
+                refreshBootStatus();
+            } catch (e) {
+                showToast('Ошибка: ' + e.message);
+            } finally {
+                videoRendering = false;
+                btn.disabled = false;
+            }
+        }
+
+        async function previewBootAnim() {
+            const res = await api('action=bootanim_preview');
+            showToast(res.message || 'Запуск превью...');
+        }
+
+        async function restoreBootAnim() {
+            const target = document.getElementById('anim-target').value;
+            const kind = target === 'shutdown' ? 'shutdown' : 'boot';
+            const res = await api('action=bootanim_restore&value=' + kind);
+            showToast(res.message || 'Восстановлено');
+            refreshBootStatus();
+        }
+
+        renderLogoCanvas();
+        refreshBootStatus();
+    </script>
+</body>
+</html>

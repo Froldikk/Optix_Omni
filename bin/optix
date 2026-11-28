@@ -1,0 +1,61 @@
+#!/system/bin/sh
+# OptiX v4.0 Omni • CLI Menu (Adaptive for Infinix & Google Pixel)
+CONFIG_FILE="/data/adb/optix/config.conf"
+MODDIR="/data/adb/modules/infinix_optix"
+[ ! -d "$MODDIR" ] && MODDIR="${0%/*}/../.."
+
+if [ "$(id -u)" -ne 0 ]; then
+    echo "[!] Для запуска optix требуются права root (su -c optix)!"
+    exit 1
+fi
+
+. "$MODDIR/scripts/detect_device.sh"
+
+while true; do
+    [ -f "$CONFIG_FILE" ] && . "$CONFIG_FILE"
+    c0=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq 2>/dev/null || echo 0)
+    big_pol=$(ls -d /sys/devices/system/cpu/cpufreq/policy* 2>/dev/null | sort -t y -k 2 -n | tail -n 1)
+    cbig=$(cat "$big_pol/scaling_cur_freq" 2>/dev/null || echo 0)
+
+    clear
+    echo "================================================="
+    echo "   OptiX v4.0 Omni • $DEV_MODEL ($DEVICE_MODE)   "
+    echo "================================================="
+    echo "Профиль: $PROFILE | Gov: $CPU_GOV | Экран: $FORCE_HZ Hz | Root: $ROOT_MGR"
+    echo "Little: $((c0/1000)) MHz | Top Cluster: $((cbig/1000)) MHz"
+    echo "Bootloop Protector: $(cat /data/adb/optix/boot_count 2>/dev/null || echo 0)"
+    echo "-------------------------------------------------"
+    echo " 1. Баланс и Плавность (Рекомендуется)"
+    echo " 2. Турбо Игры (Gaming Boost)"
+    echo " 3. Автономность (Battery Saver)"
+    echo " 4. Перезапустить WebUI (http://127.0.0.1:8888)"
+    echo " 5. Применить профиль + FSTrim"
+    echo " 6. Просмотр последних логов"
+    echo " 0. Выход"
+    echo "================================================="
+    printf "Выберите [0-6]: "
+    read -r choice
+
+    case "$choice" in
+        1) sh "$MODDIR/scripts/set_profile.sh" balanced ;;
+        2) sh "$MODDIR/scripts/set_profile.sh" gaming ;;
+        3) sh "$MODDIR/scripts/set_profile.sh" battery ;;
+        4)
+            pkill -f "httpd -p 8888" 2>/dev/null
+            [ -x "$BB_BIN" ] && "$BB_BIN" httpd -p 8888 -h "$MODDIR/webroot"
+            am start -a android.intent.action.VIEW -d "http://127.0.0.1:8888" >/dev/null 2>&1
+            ;;
+        5)
+            sh "$MODDIR/scripts/apply.sh"
+            sm fstrim
+            echo "[✓] Применено!"
+            sleep 2
+            ;;
+        6)
+            tail -n 20 /data/adb/optix/logs/apply.log
+            printf "\nНажмите Enter..."
+            read -r _
+            ;;
+        0) exit 0 ;;
+    esac
+done
